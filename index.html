@@ -56,10 +56,10 @@ const THEME = {
   palettes: {   /* 角色令牌（spec/01 第七节）；同色不同透明度尽量用指令的 alpha 参数 */
     C1: { name: '纸墨', BG: '#FAF9F5', BG2: '#F2F0E9', LINE: '#DAD6C9', INK: '#141413', DIM: '#7A776E', GHOST: '#14141314',
           ACC: '#141413', ACC2: '#2F2D28', HOT: '#141413', REGEN: '#4F4C44', N_BG: '#141413', N_FX: '#FAF9F5',
-          TURN: '#141413', CLEAR: '#00000000' },
+          TURN: '#141413', PASS: '#2E7D32', CLEAR: '#00000000' },
     C2: { name: '极光', BG: '#04060c', BG2: '#0c1222', LINE: '#1f2a40', INK: '#eef6ff', DIM: '#7d8ba3', GHOST: '#eef6ff22',
           ACC: '#22d3ff', ACC2: '#9b7bff', HOT: '#ff3d8b', REGEN: '#4dffb0', N_BG: '#12052e', N_FX: '#b45bff',
-          TURN: '#4dffb0', CLEAR: '#00000000' }
+          TURN: '#4dffb0', PASS: '#5CFF7A', CLEAR: '#00000000' }
   },
 
   sprites: {   /* ≤64 张，全部是 A8 单色遮罩，绘制时染色 */
@@ -165,15 +165,15 @@ const THEME = {
     const fade = t < 2.0 ? 1 : 1 - bo(2.0, 0.3);
     const hk = bo(0.62, 0.35) * fade;
     K.xform(-20 * (1 - bo(0.62, 0.35)), 0, hk);
-    K.text('F0', 40, 58, 'POWER-ON SELF TEST', 'DIM', 0);
-    K.rect(40, 68, 220, 1, 'LINE', 0.7);
+    K.text('F1', 40, 58, 'POWER-ON SELF TEST', 'DIM', 0);
+    K.rect(40, 72, 240, 1, 'LINE', 0.7);
     K.xreset();
     const rows = ['VCU', 'BMS', 'DCDC', 'ABS', 'TPMS', 'GPS'];
     rows.forEach((name, i) => {
-      const k = bo(0.7 + i * 0.07, 0.4);
+      const k = bo(0.7 + i * 0.07, 0.4), done = t > 0.9 + i * 0.07;
       K.xform(-20 * (1 - k), 0, k * fade);
-      K.text('F0', 40, 80 + i * 22, name, 'DIM', 0);
-      K.text('F2', 260, 80 + i * 22, t > 0.9 + i * 0.07 ? '完畢' : '-', 'ACC', 2);
+      K.text('F1', 40, 88 + i * 26, name, 'DIM', 0);
+      K.text('F1', 280, 88 + i * 26, done ? 'OK' : '-', done ? 'PASS' : 'ACC', 2);
     });
     K.xreset();
     const sweep = t < 0.9 ? 0 : t < 1.6 ? eo4((t - 0.9) / 0.7) : t < 1.75 ? 1 : 1 - eo4((t - 1.75) / 0.6);
