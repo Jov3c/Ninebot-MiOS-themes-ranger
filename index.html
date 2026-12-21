@@ -33,7 +33,7 @@ const { clamp, lerp, eo4, eo2, pulse, env, FMT, GEARS, EXT, DYN } = NTM;
 const T = {   /* 时长令牌（spec/01 第二节） */
   UNLOCK: 1.04, SHIFT: 0.6, PARK: 0.45, CHG_IN: 0.24, CHG_OUT: 0.21,
   REGEN_IN: 0.13, REGEN_OUT: 0.18, NITRO_IN: 0.15, NITRO_OUT: 0.5,
-  SLAM: 0.5, CURSOR: 0.3, MENU: 0.35
+  SLAM: 0.5, CURSOR: 0.3, MENU: 0.35, LABEL_OUT: 0.08, LABEL_IN: 0.12
 };
 
 const THEME = {
@@ -115,8 +115,19 @@ const THEME = {
     const nclk = S.loop('nclk', nitro > 0.01 ? 1 : 0, 900);
     const ret = S.loop('ret', 3 + R.SPEED / 5, 8);   /* 准星旋转帧号，车越快转越快 */
 
-    /* 菜单：光标滑动 + 抽屉展开 */
-    const cur = S.toggle('cur', R.DOCK_CURSOR, T.CURSOR);
+    const target = R.DOCK_CURSOR;
+    let cur = S.var('cur', target), menuLabel = S.var('menuLabel', target), menuAlpha = S.var('menuAlpha', 1);
+    cur = lerp(cur, target, clamp(R.DT * 6 / T.CURSOR));
+    if (Math.abs(cur - target) < 0.001) cur = target;
+    if (menuLabel !== target) {
+      menuAlpha = Math.max(0, menuAlpha - R.DT / T.LABEL_OUT);
+      if (menuAlpha === 0) menuLabel = target;
+    } else {
+      menuAlpha = Math.min(1, menuAlpha + R.DT / T.LABEL_IN);
+    }
+    S.set('cur', cur);
+    S.set('menuLabel', menuLabel);
+    S.set('menuAlpha', menuAlpha);
     const menu = S.toggle('menu', !ready || R.MENU_POP_T > 0 ? 1 : 0, T.MENU);
 
     /* 转向与双闪：固件给的是常亮开关量（不闪），闪烁节奏自己算；从打灯/双闪那一刻起计时，第一下立即亮。 */
@@ -127,7 +138,7 @@ const THEME = {
     const tr = S.follow('tr', R.TURN_R, 0.001, 0.3);
     const hz = S.follow('hz', R.HAZARD, 0.001, 0.3);
 
-    return { ready, hill, unlock, unlockDir: R.READY, shift, gFrom: S.var('gFrom'), gTo: S.var('gTo'), park, chg, regen, nitro, slam, run, nclk, ret, cur, menu, turnPh, tl, tr, hz };
+    return { ready, hill, unlock, unlockDir: R.READY, shift, gFrom: S.var('gFrom'), gTo: S.var('gTo'), park, chg, regen, nitro, slam, run, nclk, ret, cur, menuLabel, menuAlpha, menu, turnPh, tl, tr, hz };
   },
 
   /* 待机充电独立引擎（仅 standby_charging=1 进入 PROG_CHARGE 时执行，独立 32 状态槽） */
@@ -346,14 +357,15 @@ const THEME = {
   leftMenu(K, R, E, V) {
     if (E.menu < 0.01) return;
     const items = ['讯息', '导航', '功率', '音乐', '行程', '设置'];
-    const cursor = R.DOCK_CURSOR | 0, cx = 104;
-    K.xform(0, 0, eo4(E.menu));
-    K.text('F7', cx, 230, items[cursor], 'INK', 1);
+    const cx = 104, mk = eo4(E.menu);
+    K.xform(0, 0, mk * E.menuAlpha);
+    K.text('F7', cx, 230, items[E.menuLabel | 0], 'INK', 1);
+    K.xform(0, 0, mk);
     items.forEach((_, i) => {
       const x = cx + (i - 2.5) * 14;
-      if (i === cursor) K.rect(x - 6, 255, 12, 3, 'ACC', 1);
-      else K.circle(x, 256.5, 1.5, 'DIM', 0.6);
+      K.circle(x, 256.5, 1.5, 'DIM', 0.6 * clamp(Math.abs(i - E.cur)));
     });
+    K.rect(cx + (E.cur - 2.5) * 14 - 6, 255, 12, 3, 'ACC', 1);
     K.xreset();
   },
 
