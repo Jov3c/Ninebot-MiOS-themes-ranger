@@ -56,10 +56,10 @@ const THEME = {
   palettes: {   /* 角色令牌（spec/01 第七节）；同色不同透明度尽量用指令的 alpha 参数 */
     C1: { name: '纸墨', BG: '#FAF9F5', BG2: '#F2F0E9', LINE: '#DAD6C9', INK: '#141413', DIM: '#7A776E', GHOST: '#14141314',
           ACC: '#141413', ACC2: '#2F2D28', HOT: '#141413', REGEN: '#4F4C44', N_BG: '#141413', N_FX: '#FAF9F5',
-          TURN: '#FF5F1F', REGEN_BAR: '#D7FF64', PASS: '#2E7D32', CLEAR: '#00000000' },
+          TURN: '#FF5F1F', REGEN_BAR: '#D7FF64', PASS: '#2E7D32', TP_WARN: '#800020', CLEAR: '#00000000' },
     C2: { name: '极光', BG: '#04060c', BG2: '#0c1222', LINE: '#1f2a40', INK: '#eef6ff', DIM: '#7d8ba3', GHOST: '#eef6ff22',
           ACC: '#22d3ff', ACC2: '#9b7bff', HOT: '#ff3d8b', REGEN: '#4dffb0', N_BG: '#12052e', N_FX: '#b45bff',
-          TURN: '#FF5F1F', REGEN_BAR: '#D7FF64', PASS: '#5CFF7A', CLEAR: '#00000000' }
+          TURN: '#FF5F1F', REGEN_BAR: '#D7FF64', PASS: '#5CFF7A', TP_WARN: '#D46A82', CLEAR: '#00000000' }
   },
 
   sprites: {   /* ≤64 张，全部是 A8 单色遮罩，绘制时染色 */
@@ -286,15 +286,6 @@ const THEME = {
     K.stroke(L.gx - 52, L.gy - gh / 2, 104, gh, (isRev || R.GEAR_ID) ? gcol : (E.hill ? 'ACC2' : 'LINE'), 1.5 + 2.5 * sPulse, 0.9);
     K.text('F0', L.gx, L.gy + gh / 2 + 14, isRev ? 'REVERSE' : (R.GEAR_ID ? ['PARK', 'ASSIST', 'ECO', 'DRIVE', 'SPORT', 'FULL', 'FULL+'][R.GEAR_ID | 0] : (E.hill ? 'HOLD' : 'PARK')), isRev ? 'HOT' : (E.hill && !R.GEAR_ID ? 'ACC2' : 'DIM'), 1);
 
-    K.xreset();
-    const tires = [['F', R.F_TP_BAR, R.F_TP_TEMP], ['R', R.R_TP_BAR, R.R_TP_TEMP]];
-    tires.forEach(([label, pressure, temperature], i) => {
-      const y = 416 + i * 24;
-      K.text('F0', 44, y, label, 'DIM', 0);
-      K.fmt('F1', 118, y, FMT.BAR, pressure, 'INK', 2);
-      K.fmt('F1', 176, y, FMT.DEGC, temperature, 'DIM', 2);
-    });
-
     /* 底栏数据示例（仅占位：里程；按本 IP 构图自由设计，切勿无故硬塞 K.scope 示波器） */
     K.xreset();
     K.fmt('F1', 820, 462, FMT.ODO8_NUM, R.ODO_KM, 'INK', 2);
@@ -326,6 +317,17 @@ const THEME = {
 
     /* 指示层：转向特效（画在高潮层之后，所以氮气时也看得见） */
     drawTurn(K, E);
+
+    // 胎压警示保持前景，避免被转向与氮气叠色。
+    K.xreset();
+    const tpWarning = R.IND_TP_ERR >= 0.5;
+    const tires = [['F', R.F_TP_BAR, R.F_TP_TEMP], ['R', R.R_TP_BAR, R.R_TP_TEMP]];
+    tires.forEach(([label, pressure, temperature], i) => {
+      const y = 400 + i * 24;
+      K.text('F0', 44, y, label, tpWarning ? 'TP_WARN' : 'DIM', 0);
+      K.fmt('F1', 112, y, FMT.BAR, pressure, tpWarning ? 'TP_WARN' : 'INK', 2);
+      K.fmt('F1', 164, y, FMT.DEGC, temperature, tpWarning ? 'TP_WARN' : 'DIM', 2);
+    });
 
     /* 顶栏（常驻） */
     K.rect(0, 30, 854, 1, 'LINE', 0.9);
