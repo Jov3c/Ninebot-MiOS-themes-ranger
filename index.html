@@ -1,0 +1,663 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Ranger</title>
+</head>
+<body>
+<script src="../MiOS-NTM-Theme-Design-v1.6.0/tools/ntm-kit.js?v=162"></script>
+<script>
+/* ============================================================================
+ * NTM 主题代码骨架（spec/03 五层结构）
+ *   THEME_SPEC  令牌：字库 / 配色 / 精灵 / 时长
+ *   ENGINE      engine(S, R, V)（驾驶舱/开机充电）；chargeEngine(SC, R, V)（待机充电独立 32 槽）
+ *   THEME       boot / cockpit / leftMenu / modals / charge：只调用 K.*
+ *   SIM / KIT   由 tools/ntm-kit.js 提供
+ *
+ * 【AI 必读】本文件仅作最小代码骨架，不是视觉/版式范本！
+ * 做新主题时请清空并重写 boot / cockpit / leftMenu / modals / charge 的绘制逻辑：
+ *   1. 不要顺手保留占位装饰（不要无故加 K.scope 示波器、上下斜纹条、黄黑胶带、
+ *      或从右往左横飞的背景线条——L1 环境运动必须按本 IP 世界观和空间方向原创）；
+ *   2. leftMenu 仅为历史回调名，固件对其绘制区域无任何限制——6 项菜单可放底部
+ *      横向 Dock、顶部标签、右侧栏或居中悬浮条，切勿机械地固定画在左侧；
+ *   3. 驻车不强制弹中央黑框、换挡不强制弹悬浮卡片、氮气不强制全屏覆盖；
+ *   4. modals 的外框和全部 6 个弹窗页（msg / navi / pwr / music / trip / set）均可 100% 由主题原生绘制，
+ *      请按本 IP 原创排版，严禁照搬 EVA 的实心顶条弹窗框或 2×2 卡片（无需再调用 K.modalBody(0/1)，
+ *      若省略 modals.set 则固件自动回退到原厂设置页）；
+ *   5. 充电双模式（MiOS v1.4.0+）：开机充电停留在 cockpit + leftMenu（响应 R.CHARGING ≥ 0.5
+ *      且保持菜单可操作），待机充电才独占进入 charge（对应 PROG_CHARGE）。
+ * ========================================================================== */
+const { clamp, lerp, eo4, eo2, pulse, env, FMT, GEARS, EXT, DYN } = NTM;
+
+/* ------------------------------------------------------------ THEME_SPEC */
+const T = {   /* 时长令牌（spec/01 第二节） */
+  UNLOCK: 1.04, SHIFT: 0.6, PARK: 0.45, CHG_IN: 0.24, CHG_OUT: 0.21,
+  REGEN_IN: 0.13, REGEN_OUT: 0.18, NITRO_IN: 0.15, NITRO_OUT: 0.5,
+  SLAM: 0.5, CURSOR: 0.3, MENU: 0.35
+};
+
+const THEME = {
+  title: 'Ranger', slug: 'ranger',
+  variants: ['V1 中轴', 'V2 侧翼'],
+  customVolume: true,
+  timings: T,
+
+  fonts: {   /* ≤8 套：字体 + 像素 + 字重 + 扫描线 */
+    F0: { family: 'Bahnschrift', px: 12, weight: 600, condense: 0.92, tracking: 1 },
+    F1: { family: 'Bahnschrift', px: 16, weight: 600, condense: 0.92 },
+    F2: { family: 'Microsoft YaHei', px: 15, weight: 700 },
+    F3: { family: 'Bahnschrift', px: 26, weight: 700, condense: 0.9 },
+    F4: { family: 'Bahnschrift', px: 46, weight: 700, condense: 0.86, scanline: true },
+    F5: { family: 'Bahnschrift', px: 72, weight: 700, condense: 0.84, scanline: true },
+    F6: { family: 'Bahnschrift', px: 150, weight: 700, condense: 0.8, scanline: true },
+    F7: { family: 'Microsoft YaHei', px: 22, weight: 700 }
+  },
+
+  palettes: {   /* 角色令牌（spec/01 第七节）；同色不同透明度尽量用指令的 alpha 参数 */
+    C1: { name: '熔岩', BG: '#06070a', BG2: '#101218', LINE: '#2a2e36', INK: '#f4f4f2', DIM: '#8c8f96', GHOST: '#f4f4f222',
+          ACC: '#ff5f1f', ACC2: '#ffb020', HOT: '#ff2a1a', REGEN: '#5cff7a', N_BG: '#2a0603', N_FX: '#ff3b1f',
+          TURN: '#5cff7a', CLEAR: '#00000000' },
+    C2: { name: '极光', BG: '#04060c', BG2: '#0c1222', LINE: '#1f2a40', INK: '#eef6ff', DIM: '#7d8ba3', GHOST: '#eef6ff22',
+          ACC: '#22d3ff', ACC2: '#9b7bff', HOT: '#ff3d8b', REGEN: '#4dffb0', N_BG: '#12052e', N_FX: '#b45bff',
+          TURN: '#4dffb0', CLEAR: '#00000000' }
+  },
+
+  sprites: {   /* ≤64 张，全部是 A8 单色遮罩，绘制时染色 */
+    TITLE: { text: 'RANGER', family: 'Bahnschrift', px: 84, weight: 700, condense: 0.82, skew: 0.16 },
+    NOTE:  { text: '♪', family: 'Segoe UI Symbol', px: 96, weight: 400 },
+    CHEV:  { w: 22, h: 18, draw(g, w, h) { g.beginPath(); g.moveTo(0, 0); g.lineTo(9, 0); g.lineTo(w, h / 2); g.lineTo(9, h); g.lineTo(0, h); g.lineTo(w - 9, h / 2); g.closePath(); g.fill(); } },
+    CHEVL: { w: 22, h: 18, draw(g, w, h) { g.translate(w, 0); g.scale(-1, 1); g.beginPath(); g.moveTo(0, 0); g.lineTo(9, 0); g.lineTo(w, h / 2); g.lineTo(9, h); g.lineTo(0, h); g.lineTo(w - 9, h / 2); g.closePath(); g.fill(); } },
+    /* 转向瀑布用的大箭头 */
+    ARR:   { w: 40, h: 56, draw(g, w, h) { g.beginPath(); g.moveTo(0, 0); g.lineTo(16, 0); g.lineTo(w, h / 2); g.lineTo(16, h); g.lineTo(0, h); g.lineTo(w - 16, h / 2); g.closePath(); g.fill(); } },
+    ARRL:  { w: 40, h: 56, draw(g, w, h) { g.translate(w, 0); g.scale(-1, 1); g.beginPath(); g.moveTo(0, 0); g.lineTo(16, 0); g.lineTo(w, h / 2); g.lineTo(16, h); g.lineTo(0, h); g.lineTo(w - 16, h / 2); g.closePath(); g.fill(); } },
+    /* 主题内实现示例① 烘焙旋转：8 帧竖排图集（只占 1 个精灵槽），四重对称所以 8 帧覆盖 90° 就能无缝循环 */
+    RET:   { w: 56, h: 56, frames: 8, draw(g, w, h, i, n) {
+      g.translate(w / 2, h / 2); g.rotate((i / n) * Math.PI / 2); g.lineWidth = 3;
+      for (let q = 0; q < 4; q++) { g.rotate(Math.PI / 2); g.beginPath(); g.arc(0, 0, 24, -0.55, 0.55); g.stroke(); g.fillRect(17, -1.5, 6, 3); }
+    } },
+    /* 主题内实现示例② 烘焙发光：模糊后的遮罩作为光晕层 */
+    GLOW:  { w: 420, h: 44, blur: 10, draw(g, w, h) { g.fillRect(16, 14, w - 32, h - 28); } }
+  },
+
+  /* 草图特效（原始 Canvas），只在探索阶段用，定稿前必须改成主题内实现。模板没有用到。 */
+  ext: {},
+
+  /* ---------------------------------------------------------------- ENGINE
+   * 每帧一次（开机期间不执行，和固件一致）。返回值 E 交给绘制函数。
+   * 状态槽用量见调试面板（上限 32）。 */
+  engine(S, R, V) {
+    const ready = R.READY >= 0.5;
+    /* 坡道驻车 H 档：复用 r32（常态/旧固件为 232，仅 H 档时为 1.0；必须用 == 1 判断，严禁 >= 0.5） */
+    const hill = Math.abs(R.HILL_HOLD_TAG - 1) < 0.01;
+
+    /* 解锁 / 驻车转场：READY 边沿 → ONESHOT */
+    const readyEdge = S.edge('ready', R.READY);
+    const unlock = S.oneshot('unlock', T.UNLOCK, readyEdge);
+
+    /* 换挡：就绪且旧挡 ≥1 时的挡位边沿 → 记录起止挡 + ONESHOT */
+    const gOld = S.prev('gear');
+    const gEdge = S.edge('gear', R.GEAR_ID);
+    const shiftNow = gEdge && ready && gOld >= 1;
+    if (shiftNow) { S.set('gFrom', gOld); S.set('gTo', R.GEAR_ID); }
+    const shift = S.oneshot('shift', T.SHIFT, shiftNow);
+
+    /* 驻车氛围 / 开机充电 / 回收 / 氮气：可逆切换 */
+    const park = S.toggle('park', ready ? 0 : 1, T.PARK);
+    const chg = S.follow('chg', R.CHARGING >= 0.5 ? 1 : 0, T.CHG_IN, T.CHG_OUT);
+    const regen = S.follow('regen', ready && R.POWER_W < -60 ? 1 : 0, T.REGEN_IN, T.REGEN_OUT);
+    const nOn = R.NITRO_ACT >= 0.5;
+    const nitro = S.toggle('nitro', nOn ? 1 : 0, nOn ? T.NITRO_IN : T.NITRO_OUT);
+    const slam = S.oneshot('slam', T.SLAM, S.edge('nitro', R.NITRO_ACT) && nOn);
+
+    /* 循环时钟：环境层随车速加快、回收时反向（M6 / M7） */
+    const rl = S.followLin('regen');
+    const run = S.loop('run', (0.35 + R.SPEED / 22) * (1 - 1.7 * rl));
+    const nclk = S.loop('nclk', nitro > 0.01 ? 1 : 0, 900);
+    const ret = S.loop('ret', 3 + R.SPEED / 5, 8);   /* 准星旋转帧号，车越快转越快 */
+
+    /* 菜单：光标滑动 + 抽屉展开 */
+    const cur = S.toggle('cur', R.DOCK_CURSOR, T.CURSOR);
+    const menu = S.toggle('menu', !ready || R.MENU_POP_T > 0 ? 1 : 0, T.MENU);
+
+    /* 转向与双闪：固件给的是常亮开关量（不闪），闪烁节奏自己算；从打灯/双闪那一刻起计时，第一下立即亮。 */
+    const turnV = R.TURN_L + R.TURN_R * 2 + R.HAZARD * 4;
+    const turnOn = S.edge('turn', turnV) && turnV > 0;
+    const turnPh = S.loop('turnPh', 1, 0.84, turnOn);
+    const tl = S.follow('tl', R.TURN_L, 0.001, 0.3);
+    const tr = S.follow('tr', R.TURN_R, 0.001, 0.3);
+    const hz = S.follow('hz', R.HAZARD, 0.001, 0.3);
+
+    return { ready, hill, unlock, unlockDir: R.READY, shift, gFrom: S.var('gFrom'), gTo: S.var('gTo'), park, chg, regen, nitro, slam, run, nclk, ret, cur, menu, turnPh, tl, tr, hz };
+  },
+
+  /* 待机充电独立引擎（仅 standby_charging=1 进入 PROG_CHARGE 时执行，独立 32 状态槽） */
+  chargeEngine(SC, R, V) {
+    const breath = SC.loop('breath', 1, 60);
+    return { breath };
+  },
+
+  /* ------------------------------------------------------------------ BOOT
+   * ≤2.80s，三幕：唤醒 → 自检 → 定格，最后 0.3s 交接驾驶舱 */
+  boot(K, R, V) {
+    const t = R.BOOT_TIME;
+    const bo = (a, d) => eo4((t - a) / d);
+    K.clear('BG');
+    /* 第一幕：中心水平线展开 */
+    const half = 427 * bo(0, 0.7);
+    K.rect(427 - half, 239, half * 2, 2, 'ACC', 0.9);
+    K.rect(427 - half, 36, half * 2, 1, 'LINE', 0.7);
+    K.rect(427 - half, 442, half * 2, 1, 'LINE', 0.7);
+    /* 第二幕：自检数据依次入场 + 仪表扫动 */
+    const rows = ['VCU', 'BMS', 'MCU', 'TPMS', 'GPS', 'LINK'];
+    rows.forEach((n, i) => {
+      const k = bo(0.7 + i * 0.07, 0.4);
+      K.xform(-20 * (1 - k), 0, k * (t < 2.0 ? 1 : 1 - bo(2.0, 0.3)));
+      K.text('F0', 40, 80 + i * 22, n, 'DIM', 0);
+      K.text('F0', 140, 80 + i * 22, t > 0.9 + i * 0.07 ? 'OK' : '..', 'ACC', 0);
+    });
+    K.xreset();
+    const sweep = t < 0.9 ? 0 : t < 1.6 ? eo4((t - 0.9) / 0.7) : t < 1.75 ? 1 : 1 - eo4((t - 1.75) / 0.6);
+    const sk = bo(0.8, 0.5) * (t < 2.0 ? 1 : 1 - bo(2.0, 0.25));
+    K.xform(0, 16 * (1 - sk), sk);
+    K.speed(V === 0 ? 427 : 270, 205, sweep * 199, { font: 'F6', ghost: 'GHOST', act: 'INK' });
+    K.seg(227, 318, 400, 12, 24, sweep, { on: 'ACC', grad: 'HOT', offA: 0.12, slant: 6 });
+    K.xreset();
+    /* 第三幕：快门展开主标题，定格后淡出交接 */
+    if (t > 1.95) {
+      const k = bo(1.95, 0.25), out = 1 - bo(2.5, 0.3);
+      const sz = K.spriteSize('TITLE');
+      K.clip(240, 140, k, 'ACC');
+      K.rect(0, 160, 854, 160, 'BG', 0.85 * out);
+      K.sprite('TITLE', 427 - sz.w / 2, 240 - sz.h / 2, 'INK', out);
+      K.text('F0', 427, 300, 'RIDE SYSTEM ONLINE', 'ACC', 1);
+      K.unclip();
+    }
+  },
+
+  /* --------------------------------------------------------------- COCKPIT */
+  cockpit(K, R, E, V) {
+    const L = V === 0
+      ? { spx: 427, spy: 200, gx: 700, gy: 150, barX: 227, barY: 312, barW: 400 }
+      : { spx: 285, spy: 210, gx: 700, gy: 185, barX: 60, barY: 308, barW: 470 };
+    const n = E.nitro;
+    const parkDim = 1 - 0.35 * E.park;   /* 驻车仅轻柔收束氛围，不强制弹中央黑框 */
+
+    K.clear('BG');
+
+    /* L1 环境层占位（极简脉冲点阵；做新主题时请按本 IP 空间感从零设计，切勿照搬横飞线条） */
+    for (let i = 0; i < 8; i++) {
+      const ph = (((E.run * 0.4 + i / 8) % 1) + 1) % 1;
+      const a = Math.sin(ph * Math.PI) * 0.25 * parkDim;
+      K.rect(60 + i * 104, 42, 2, 390, E.regen > 0.3 ? 'REGEN' : n > 0.2 ? 'N_FX' : 'LINE', a);
+    }
+
+    /* L2 数据层 */
+    const p4 = n > 0.01 ? pulse(E.nclk * 4) : 0;
+    const shake = E.slam.running ? 5 * (1 - E.slam.p) * Math.sin(E.slam.el * 70) : 0;
+    K.xform(shake * 0.5, 0, parkDim);
+    if (n > 0.01) {
+      const gs = K.spriteSize('GLOW');
+      K.sprite('GLOW', L.spx - gs.w / 2, L.spy + 62 - gs.h / 2, 'N_FX', n * (0.45 + 0.55 * p4));
+    }
+    K.speed(L.spx, L.spy, R.SPEED, { font: 'F6', ghost: 'GHOST', act: 'INK' });
+    K.text('F1', L.spx + 150, L.spy + 70, 'KM/H', n > 0.2 ? 'N_FX' : 'DIM', 2);
+    const pw = clamp(R.POWER_W / 5000);
+    K.seg(L.barX, L.barY, L.barW, 14, 24, pw, { on: n > 0.2 ? 'N_FX' : 'ACC', grad: 'HOT', offA: 0.12, slant: 6 });
+    K.seg(L.barX, L.barY + 20, L.barW * clamp(-R.POWER_W / 1500), 4, 1, 1, { on: 'REGEN' });
+    K.fmt('F4', L.barX + L.barW, L.barY + 54, FMT.KW_NUM, R.POWER_W, n > 0.2 ? 'N_FX' : 'INK', 2);
+    K.text('F1', L.barX + L.barW + 6, L.barY + 62, 'kW', 'DIM', 0);
+    K.fmt('F0', L.barX, L.barY + 46, FMT.PEAK_KW, R.PEAK_PWR_W, 'DIM', 0);
+
+    /* 左翼电量（开机充电时高亮提示，且不遮挡底部菜单） */
+    const lx = V === 0 ? 44 : 600, ly = V === 0 ? 130 : 310;
+    const chgBreath = E.chg > 0.01 ? (0.65 + 0.35 * Math.sin(R.CHARGE_TIME * 3.0)) : 1;
+    K.xform(0, 0, lerp(parkDim, 1, E.chg));
+    K.text('F0', lx, ly - 30, E.chg > 0.5 ? (R.CHARGE_FULL >= 0.5 ? 'CHARGE FULL' : 'CHARGING') : 'BATTERY', E.chg > 0.5 ? 'REGEN' : 'DIM', 0);
+    K.fmt('F4', lx + 92, ly, FMT.INT, R.BAT_PCT, E.chg > 0.5 ? 'REGEN' : 'INK', 2);
+    K.text('F1', lx + 96, ly + 8, '%', 'DIM', 0);
+    K.seg(lx, ly + 30, 120, 10, 10, R.BAT_PCT / 100, { on: E.chg > 0.5 ? 'REGEN' : 'ACC2', offA: 0.15 });
+    K.text('F0', lx, ly + 58, 'RANGE', 'DIM', 0);
+    K.fmt('F3', lx + 120, ly + 58, FMT.KM, R.RANGE_KM, 'INK', 2);
+
+    /* 开机充电提示条（仅 R.CHARGING ≥ 0.5 且未进 PROG_CHARGE 时在驾驶舱内显示，菜单与滚轮保持可操作） */
+    const isRev = R.IND_REVERSE >= 0.5;
+    if (E.chg > 0.01) {
+      K.xform(0, 0, E.chg);
+      K.grad(0, 31, 854, 48, 'REGEN', 0.14 * chgBreath, 0, { bands: 6 });
+      if (R.CHARGE_FULL >= 0.5) {
+        K.text('F1', L.spx, L.spy - 92, 'CHARGE COMPLETE', 'REGEN', 1);
+      } else if (R.CHARGE_REM_MIN >= 0) {
+        K.text('F0', L.spx - 10, L.spy - 92, 'CHARGING · REM', 'REGEN', 2);
+        K.fmt('F1', L.spx - 2, L.spy - 92, FMT.TIME_MS, R.CHARGE_REM_MIN, 'INK', 0);
+      } else {
+        K.text('F1', L.spx, L.spy - 92, 'CHARGING', 'REGEN', 1);
+      }
+      K.xreset();
+    } else if (isRev) {
+      K.text('F1', L.spx, L.spy - 92, 'REVERSE MODE', 'HOT', 1);
+    } else if (E.hill && !E.ready) {
+      K.text('F1', L.spx, L.spy - 92, 'HILL HOLD', 'ACC2', 1);
+    }
+
+    /* 挡位滚轮（L3 换挡仅演示原地滚动 + 边框微闪，不强制弹悬浮横幅卡；未就绪时按 E.hill 区分 P / H；倒车按 IND_REVERSE 显 R） */
+    const gh = 84;
+    K.xreset();
+    K.clip(L.gy, gh, 1, 'CLEAR');
+    const gcol = (isRev || R.GEAR_ID >= 5) ? 'HOT' : 'ACC';
+    const parkGearText = E.hill ? 'H' : 'P';
+    const parkGearCol = E.hill ? 'ACC2' : 'INK';
+    if (isRev) {
+      K.text('F5', L.gx, L.gy, 'R', 'HOT', 1);
+    } else if (E.shift.running) {
+      const k = E.shift.k, dir = E.gTo > E.gFrom ? 1 : -1;
+      K.text('F5', L.gx, L.gy - dir * gh * k, GEARS[E.gFrom | 0], 'DIM', 1);
+      K.text('F5', L.gx, L.gy + dir * gh * (1 - k), GEARS[E.gTo | 0], gcol, 1);
+    } else {
+      K.text('F5', L.gx, L.gy, R.GEAR_ID ? GEARS[R.GEAR_ID | 0] : parkGearText, R.GEAR_ID ? gcol : parkGearCol, 1);
+    }
+    K.unclip();
+    const sPulse = E.shift.running ? (1 - E.shift.k) : 0;
+    K.stroke(L.gx - 52, L.gy - gh / 2, 104, gh, (isRev || R.GEAR_ID) ? gcol : (E.hill ? 'ACC2' : 'LINE'), 1.5 + 2.5 * sPulse, 0.9);
+    K.frame('RET', E.ret, L.gx + 52 - 28, L.gy - gh / 2 - 28, (isRev || R.GEAR_ID) ? gcol : (E.hill ? 'ACC2' : 'DIM'), 0.9);
+    K.text('F0', L.gx, L.gy + gh / 2 + 14, isRev ? 'REVERSE' : (R.GEAR_ID ? ['PARK', 'ASSIST', 'ECO', 'DRIVE', 'SPORT', 'FULL', 'FULL+'][R.GEAR_ID | 0] : (E.hill ? 'HOLD' : 'PARK')), isRev ? 'HOT' : (E.hill && !R.GEAR_ID ? 'ACC2' : 'DIM'), 1);
+
+    /* 底栏数据示例（仅占位：里程；按本 IP 构图自由设计，切勿无故硬塞 K.scope 示波器） */
+    K.xreset();
+    K.fmt('F1', 820, 462, FMT.ODO8_NUM, R.ODO_KM, 'INK', 2);
+    K.text('F0', 824, 464, 'km', 'DIM', 0);
+
+    /* L3 转场：解锁 / 驻车扫屏（ONESHOT） */
+    if (E.unlock.running) {
+      const k = eo2(E.unlock.el / 0.86), up = E.unlockDir >= 0.5;
+      const x = up ? lerp(-80, 934, k) : lerp(934, -80, k);
+      const c = up ? 'ACC' : 'DIM';
+      K.rect(x - 3, 40, 6, 395, c, 0.9);
+      K.rect(up ? x - 140 : x, 40, 140, 395, c, 0.08);
+      K.text('F0', 427, 392, up ? 'POWER ONLINE' : 'POWER LOCK', c, 1);
+      K.fmt('F3', 427, 414, FMT.SYNC_PCT, (up ? k : 1 - k) * 100, 'INK', 1);
+    }
+
+    /* L4 高潮示例（局部强爆发占位：保留主仪表 + 上下高能光晕 + 4Hz 脉冲；
+     * 实际主题可按 IP 自由选择局部强爆发或整屏接管，见 spec/01 第四节） */
+    if (n > 0.01) {
+      K.xform(0, 0, n);
+      K.grad(0, 31, 854, 96, 'N_FX', 0.28 + 0.16 * p4, 0, { bands: 8 });
+      K.grad(0, 384, 854, 96, 'N_FX', 0, 0.28 + 0.16 * p4, { bands: 8 });
+      K.rect(0, 31, 854, 3, 'N_FX', 0.65 + 0.35 * p4);
+      K.rect(0, 477, 854, 3, 'N_FX', 0.65 + 0.35 * p4);
+      K.text('F1', L.spx, L.spy - 92, 'BOOST ACTIVE', 'N_FX', 1);
+      K.xreset();
+      if (E.slam.el > 0 && E.slam.el < 0.10) K.rect(0, 0, 854, 480, 'INK', 0.28 * (1 - E.slam.el / 0.10));
+    }
+
+    /* 指示层：转向特效（画在高潮层之后，所以氮气时也看得见） */
+    drawTurn(K, E);
+
+    /* 顶栏（常驻） */
+    K.rect(0, 30, 854, 1, 'LINE', 0.9);
+    K.fmt('F1', 20, 16, FMT.TIME_HM, 0, 'INK', 0);
+    if (R.IND_WEATHER_VALID >= 0.5) {
+      K.tbIcon(R.WEATHER_ICON, 722, -4, 'DIM', 0.92);
+      K.fmt('F1', 800, 16, FMT.DEGC, R.AMB_TEMP, 'DIM', 2);
+    } else {
+      K.text('F1', 800, 16, '--°C', 'DIM', 2);
+    }
+    const pk = E.park, cg = E.chg;
+    K.xform(0, 8 * (1 - pk), pk * (1 - cg));
+    if (E.hill) {
+      K.panel(377, 5, 100, 21, { fill: 'ACC2', fa: 0.18, border: 'ACC2', lw: 1, mode: 2 });
+      K.text('F0', 427, 16, 'H · HOLD', 'ACC2', 1);
+    } else {
+      K.panel(377, 5, 100, 21, { border: 'INK', lw: 1, mode: 2 });
+      K.text('F0', 427, 16, 'P · PARK', 'INK', 1);
+    }
+    K.xform(0, 0, cg);
+    K.panel(377, 5, 100, 21, { fill: 'REGEN', fa: 0.2, border: 'REGEN', lw: 1, mode: 2 });
+    K.text('F0', 427, 16, R.CHARGE_FULL >= 0.5 ? 'FULL' : 'CHARGING', 'REGEN', 1);
+    K.xform(0, -8 * pk, 1 - pk);
+    K.panel(377, 5, 100, 21, { fill: isRev ? 'HOT' : 'ACC', fa: 1, mode: 1, ch: 6 });
+    K.text('F1', 432, 16, isRev ? 'R · REV' : 'READY', 'BG', 1);
+    K.xreset();
+    const cs = K.spriteSize('CHEV'), tf = 0.3 + 0.7 * NTM.blinkSoft(E.turnPh);
+    if (E.tl > 0.01) K.sprite('CHEVL', 330 - cs.w, 7, 'TURN', E.tl * tf);
+    if (E.tr > 0.01) K.sprite('CHEV', 524, 7, 'TURN', E.tr * tf);
+    if (E.hz > 0.01) {
+      K.sprite('CHEVL', 330 - cs.w, 7, 'HOT', E.hz * tf);
+      K.sprite('CHEV', 524, 7, 'HOT', E.hz * tf);
+    }
+    if (R.CARD_ANIM < 0.01) drawVolumeHud(K, R);
+  },
+
+  /* ------------------------------------------------------------- MENU
+   * 6 项功能菜单（历史回调名为 leftMenu，对应固件 PROG_LEFT_MENU）。
+   * 注意：固件不限制菜单画在左侧！以下仅为底部横向 Dock 占位示例，
+   * 新主题可按自身构图自由放在底部 / 顶部 / 左侧 / 右侧 / 居中悬浮。 */
+  leftMenu(K, R, E, V) {
+    if (E.menu < 0.01) return;
+    const items = [['讯息', 'MSG'], ['导航', 'NAV'], ['功率', 'PWR'], ['音乐', 'MUSIC'], ['行程', 'TRIP'], ['设置', 'SET']];
+    const x0 = 67, cw = 114, gap = 8, y = 396;
+    const mk = eo4(E.menu);
+    items.forEach(([zh, en], i) => {
+      const k = eo4(E.menu * 1.4 - i * 0.06);
+      K.xform(0, 72 * (1 - k), k);
+      K.panel(x0 + i * (cw + gap), y, cw, 44, { fill: 'BG2', fa: 0.92, border: 'LINE', lw: 1, ch: 8, mode: 0 });
+      K.text('F2', x0 + i * (cw + gap) + 14, y + 22, zh, 'INK', 0);
+      K.text('F0', x0 + i * (cw + gap) + cw - 10, y + 23, en, 'DIM', 2);
+    });
+    K.xform(0, 72 * (1 - mk), mk);
+    K.panel(x0 + E.cur * (cw + gap), y, cw, 44, { fill: 'ACC', fa: 0.22, border: 'ACC', lw: 2, ch: 8, mode: 0 });
+    K.xreset();
+  },
+
+  /* ---------------------------------------------------------------- MODALS
+   * 仅作最小占位骨架！新主题必须按本 IP 视觉语言重写全部 6 个弹窗外框与排版
+   * （msg / navi / set 均已开放原生寄存器与动态文本槽，无需 K.modalBody(0/1)）。 */
+  modals: {
+    pwr(K, R, E, V) { frame(K, R, E, '02 功率', () => {
+      K.fmt('F4', 160, 148, FMT.KW_NUM, R.POWER_W, 'INK', 0);
+      K.fmt('F0', 160, 186, FMT.PEAK_KW, R.PEAK_PWR_W, 'DIM', 0);
+      K.curve(290, 120, 400, 190, 'ACC', 'HOT', 'LINE');
+    }); },
+    music(K, R, E, V) { frame(K, R, E, '03 音乐', () => {
+      K.album(156, 120, 150, 160, 'NOTE', 'LINE', 'ACC');
+      K.dyn(DYN.MUSIC_TITLE, 330, 164, 24, 'INK', 0, { maxW: 350, heavy: true });
+      K.dyn(DYN.MUSIC_ARTIST, 330, 198, 16, 'DIM', 0, { maxW: 350 });
+      K.seg(330, 236, 350, 6, 1, R.MUSIC_RATIO, { on: 'ACC', offA: 0.2 });
+      K.fmt('F1', 330, 260, FMT.TIME_MS, R.MUSIC_PROG, 'DIM', 0);
+      K.fmt('F1', 680, 260, FMT.TIME_MS, R.MUSIC_DUR, 'DIM', 2);
+    }); },
+    trip(K, R, E, V) { frame(K, R, E, '04 行程', () => {
+      const rows = [['里程', FMT.DEC1_KM, R.TRIP_KM], ['时间', FMT.TIME_MS, R.TRIP_SEC / 60], ['均速', FMT.KMH_INT, R.AVG_KMH], ['极速', FMT.KMH_INT, R.MAX_KMH]];
+      rows.forEach(([lab, f, v], i) => {
+        const y = 128 + i * 50;
+        K.text('F2', 170, y, lab, 'DIM', 0);
+        K.fmt('F3', 680, y, f, v, 'INK', 2);
+        K.rect(170, y + 22, 510, 1, 'LINE', 0.5);
+      });
+    }); },
+    msg(K, R, E) { frame(K, R, E, '00 讯息', () => {
+      const cnt = Math.round(R.MSG_COUNT);
+      const sel = Math.round(R.MSG_SEL);
+      if (cnt <= 0) {
+        K.text('F3', 427, 212, 'ALL CLEAR', 'REGEN', 1);
+        K.text('F2', 427, 248, '系统状态正常，当前无未读消息', 'DIM', 1);
+        return;
+      }
+      /* 左侧消息列表（最多 5 条） */
+      for (let i = 0; i < cnt && i < 5; i++) {
+        const y = 122 + i * 44;
+        const lv = K.extReg(EXT.MSG_LEVEL_BASE, i);
+        const lvCol = lv >= 2 ? 'HOT' : lv >= 1 ? 'ACC2' : 'ACC';
+        const isSel = i === sel;
+        K.rect(152, y, 224, 38, isSel ? 'BG2' : 'BG', isSel ? 0.96 : 0.45);
+        K.rect(152, y, 4, 38, lvCol, isSel ? 1 : 0.6);
+        if (isSel) K.stroke(152, y, 224, 38, lvCol, 1.5, 0.95);
+        K.dyn(DYN.MSG_TITLE, 166, y + 19, 16, isSel ? 'INK' : 'DIM', 0, { idx: i, maxW: 200, heavy: isSel });
+      }
+      /* 右侧详情区 */
+      const selLv = R.MSG_SEL_LEVEL;
+      const dCol = selLv >= 2 ? 'HOT' : selLv >= 1 ? 'ACC2' : 'ACC';
+      K.rect(390, 122, 312, 220, 'BG2', 0.78);
+      K.stroke(390, 122, 312, 220, dCol, 1, 0.55);
+      K.text('F0', 406, 144, selLv >= 2 ? 'ALERT · HIGH' : selLv >= 1 ? 'NOTICE' : 'INFO', dCol, 0);
+      K.dyn(DYN.MSG_TITLE, 406, 182, 22, 'INK', 0, { idx: sel, maxW: 280, heavy: true });
+      K.rect(406, 206, 280, 1, 'LINE', 0.6);
+      K.dyn(DYN.MSG_BODY, 406, 236, 16, 'DIM', 0, { idx: sel, maxW: 280 });
+      K.text('F0', 406, 324, '滚轮上下切换 · 确认/右移清除', 'DIM', 0);
+    }); },
+    navi(K, R, E) {
+      /* 投屏导航视频背景激活时仅叠加轻量底条，绝不遮挡中间地图 */
+      if (R.NAVI_VIDEO_BG >= 0.5) {
+        K.rrect(164, 378, 526, 76, 12, 'BG', 0.84 * R.CARD_ANIM);
+        K.stroke(164, 378, 526, 76, 'ACC', 1.5, 0.7 * R.CARD_ANIM, 12);
+        K.naviIcon(208, 416, 44, 'ACC');
+        K.dyn(DYN.NAVI_STEP_DIST, 246, 402, 24, 'INK', 0, { maxW: 160, heavy: true });
+        K.dyn(DYN.NAVI_ACTION, 418, 402, 18, 'ACC', 0, { maxW: 140 });
+        K.dyn(DYN.NAVI_ROAD, 246, 434, 15, 'DIM', 0, { maxW: 320 });
+        K.dyn(DYN.NAVI_REM_DIST, 672, 402, 14, 'INK', 2, { maxW: 130 });
+        K.dyn(DYN.NAVI_REM_TIME, 672, 434, 14, 'DIM', 2, { maxW: 130 });
+        return;
+      }
+      frame(K, R, E, '01 导航', () => {
+        if (R.NAVI_ACTIVE < 0.5) {
+          K.naviIcon(427, 190, 58, 'DIM', 7);
+          K.dyn(DYN.NAVI_ACTION, 427, 250, 20, 'INK', 1, { maxW: 480 });
+          K.text('F0', 427, 286, '请在手机九号出行 App 发起路线或投屏导航', 'DIM', 1);
+          return;
+        }
+        K.rrect(158, 126, 132, 132, 14, 'BG2', 0.9);
+        K.stroke(158, 126, 132, 132, 'ACC', 1.5, 0.7, 14);
+        K.naviIcon(224, 192, 82, 'ACC');
+        K.dyn(DYN.NAVI_STEP_DIST, 314, 154, 38, 'INK', 0, { maxW: 380, heavy: true });
+        K.dyn(DYN.NAVI_ACTION, 314, 202, 22, 'ACC', 0, { maxW: 380 });
+        K.dyn(DYN.NAVI_ROAD, 314, 238, 17, 'DIM', 0, { maxW: 380 });
+        K.rect(158, 282, 538, 1, 'LINE', 0.65);
+        K.dyn(DYN.NAVI_REM_DIST, 162, 316, 18, 'INK', 0, { maxW: 200 });
+        K.dyn(DYN.NAVI_REM_TIME, 388, 316, 18, 'ACC2', 0, { maxW: 200 });
+        if (R.NAVI_LIGHTS > 0.5) {
+          K.text('F0', 694, 306, '信号灯', 'DIM', 2);
+          K.fmt('F1', 694, 326, FMT.INT, R.NAVI_LIGHTS, 'ACC', 2);
+        }
+      });
+    },
+    set(K, R, E) {
+      /* 原生 05 设置页骨架（对应固件 PROG_MODAL_SET (9) + NTM_FLAG_MODAL_SET） */
+      const cat = Math.round(R.SET_CAT);
+      const curRow = Math.round(R.SET_ROW);
+      const rowInCat = Math.round(R.SET_ROW_IN_CAT);
+      const focus = R.SET_FOCUS >= 0.5;
+      const edit = R.SET_EDIT >= 0.5;
+      const first = Math.round(R.SET_CAT_FIRST);
+      const cnt = Math.round(R.SET_CAT_COUNT);
+
+      K.clip(238, 376, R.CARD_ANIM, 'CLEAR');
+      K.rect(68, 50, 718, 376, 'BG', 0.96);
+      K.stroke(68, 50, 718, 376, 'LINE', 1.2, 0.9);
+      K.text('F2', 92, 74, '05 系统设置', 'ACC', 0);
+      K.text('F0', 762, 74, focus ? (edit ? '编辑中 · 确认保存' : '右栏 · 左键返回分类') : '分类 · 右键/确认进入', 'DIM', 2);
+      K.rect(86, 92, 682, 1, 'LINE', 0.6);
+
+      /* 左栏：4 大分类 */
+      for (let c = 0; c < 4; c++) {
+        const y = 108 + c * 64;
+        const active = c === cat;
+        K.rect(86, y, 160, 52, active ? 'BG2' : 'BG', active ? 0.98 : 0.4);
+        if (active) {
+          K.rect(86, y, 4, 52, focus ? 'DIM' : 'ACC', 1);
+          K.stroke(86, y, 160, 52, focus ? 'LINE' : 'ACC', focus ? 1 : 1.8, 0.95);
+        }
+        K.dyn(DYN.SET_CAT_TITLE, 104, y + 26, 17, active ? (focus ? 'INK' : 'ACC') : 'DIM', 0, { idx: c, maxW: 132, heavy: active });
+      }
+      K.rect(258, 106, 1, 298, 'LINE', 0.5);
+
+      /* 右栏：分类 2 为设备与投屏诊断信息，其余 3 个分类为 5 行滑动设置列表 */
+      if (cat === 2) {
+        const boxes = [
+          [274, 108, 240, 128, '固件版本 / SN', DYN.SYS_FW_VER, DYN.SYS_SN],
+          [526, 108, 240, 128, '实时渲染 / 控车', DYN.SYS_SUMMARY, DYN.SYS_SUMMARY],
+          [274, 248, 492, 146, '无线投屏诊断', DYN.CAST_STATUS, DYN.CAST_DETAIL]
+        ];
+        boxes.forEach(([x, y, w, h, lbl, d1, d2], idx) => {
+          K.rect(x, y, w, h, 'BG2', 0.85);
+          K.stroke(x, y, w, h, 'LINE', 1, 0.75);
+          K.text('F0', x + 14, y + 22, lbl, 'ACC', 0);
+          K.dyn(d1, x + 14, y + 58, 20, 'INK', 0, { maxW: w - 28, heavy: true, subIdx: 0 });
+          K.dyn(d2, x + 14, y + 94, 15, 'DIM', 0, { maxW: w - 28, subIdx: idx === 1 ? 1 : 0 });
+        });
+      } else {
+        const winStart = Math.max(0, Math.min(Math.max(0, cnt - 5), rowInCat - 2));
+        const visN = Math.min(5, cnt - winStart);
+        for (let vi = 0; vi < visN; vi++) {
+          const rIdx = first + winStart + vi;
+          const y = 108 + vi * 58;
+          const isSel = focus && rIdx === curRow;
+          const kind = Math.round(K.extReg(EXT.SET_ROW_KIND_BASE, rIdx));
+          const val = K.extReg(EXT.SET_ROW_VAL_BASE, rIdx);
+          const anim = K.extReg(EXT.SET_ROW_ANIM_BASE, rIdx);
+
+          K.rect(274, y, 480, 50, isSel ? 'BG2' : 'BG', isSel ? 0.98 : 0.45);
+          if (isSel) K.stroke(274, y, 480, 50, edit ? 'ACC2' : 'ACC', 1.6, 0.95);
+          K.dyn(DYN.SET_ROW_TITLE, 290, y + 18, 17, isSel ? 'INK' : 'DIM', 0, { idx: rIdx, maxW: 270, heavy: isSel });
+          K.dyn(DYN.SET_ROW_DESC, 290, y + 38, 12, 'DIM', 0, { idx: rIdx, maxW: 300 });
+
+          if (kind === 0) {
+            /* 开关胶囊 */
+            const on = val >= 0.5;
+            K.rrect(682, y + 12, 54, 26, 13, on ? 'ACC' : 'LINE', on ? 0.9 : 0.65);
+            K.circle(695 + 28 * clamp(anim), y + 25, 9, 'INK', 0.98);
+          } else {
+            /* 选项 / 步进 / 动作值徽标 */
+            const badgeCol = isSel && edit ? 'ACC2' : isSel ? 'ACC' : 'LINE';
+            K.rrect(616, y + 10, 122, 30, 6, badgeCol, isSel && edit ? 0.35 : 0.2);
+            K.stroke(616, y + 10, 122, 30, badgeCol, 1.2, 0.85, 6);
+            K.dyn(DYN.SET_ROW_VAL, 677, y + 25, 15, isSel && edit ? 'ACC2' : 'INK', 1, { idx: rIdx, maxW: 112, heavy: isSel });
+          }
+        }
+        /* 右侧滚动条 */
+        if (cnt > 5) {
+          K.rect(762, 108, 4, 284, 'LINE', 0.35);
+          const th = Math.max(36, 284 * (5 / cnt));
+          const ty = 108 + (284 - th) * clamp(R.SET_SCROLL_RATIO);
+          K.rect(762, ty, 4, th, 'ACC', 0.85);
+        }
+      }
+      K.unclip();
+      drawVolumeHud(K, R);
+    }
+  },
+
+  /* --------------------------------------------------------------- CHARGE
+   * 待机充电独占页占位（仅 standby_charging=1 时进入，对应固件 PROG_CHARGE (8)）。
+   * 拥有独立 32 个状态槽 SC（不覆盖驾驶舱 S）；做新主题时请按本 IP 风格重写。 */
+  popup(K, R) {
+    const y = Math.round(40 - 145 * (1 - eo4(R.POPUP_MIX)));
+    const accent = R.POPUP_SRC === 6 ? 'REGEN' : R.POPUP_LEVEL >= 2 ? 'HOT' : 'ACC';
+    /* v1.6.2+ 通话阶段：1=响铃画「姓名 (号码)」，2=通话中再加 MM:SS；接听/挂断按键归固件 */
+    const call = R.CALL_STATE >= 0.5;
+    const inCall = R.CALL_STATE >= 1.5;
+    const two = call ? inCall : R.POPUP_LINES > 1;
+    K.rect(144, y, 566, two ? 96 : 74, 'BG', 0.98);
+    K.rect(144, y, 5, two ? 96 : 74, accent);
+    K.dyn(DYN.POPUP_TITLE, 166, y + 21, 19, accent, 0, {heavy:true, maxW:520});
+    if (call) {
+      K.dyn(DYN.POPUP_BODY, 166, y + 51, 16, 'INK', 0, {subIdx:1, maxW:520});
+      if (inCall) K.dyn(DYN.POPUP_BODY, 166, y + 76, 22, 'ACC2', 0, {subIdx:2, heavy:true});
+    } else {
+      K.dyn(DYN.POPUP_LINE1, 166, y + 51, 16, 'INK', 0, {maxW:520});
+      if (two) K.dyn(DYN.POPUP_LINE2, 166, y + 75, 16, 'INK', 0, {maxW:520});
+    }
+  },
+
+  charge(K, R, CE, V) {
+    const full = R.CHARGE_FULL >= 0.5;
+    const intro = eo4(clamp(R.CHARGE_TIME / 0.55));
+    const breath = full ? 1 : (0.55 + 0.45 * Math.sin((CE.breath || 0) * 2.4));
+
+    K.clear('BG');
+    K.grad(0, 0, 854, 90, 'REGEN', 0.16 * breath * intro, 0, { bands: 8 });
+    K.grad(0, 390, 854, 90, 'REGEN', 0, 0.16 * breath * intro, { bands: 8 });
+    K.rect(127, 74, 600, 1, 'LINE', 0.7 * intro);
+    K.rect(127, 406, 600, 1, 'LINE', 0.7 * intro);
+
+    K.xform(0, 18 * (1 - intro), intro);
+    K.text('F1', 427, 104, full ? 'CHARGE COMPLETE' : 'STANDBY CHARGING', 'REGEN', 1);
+    K.fmt('F6', 418, 210, FMT.INT, R.BAT_PCT, 'INK', 1);
+    K.text('F3', 518, 250, '%', 'REGEN', 0);
+    K.seg(227, 304, 400, 14, 24, R.BAT_PCT / 100, { on: 'REGEN', offA: 0.14, slant: 6 });
+
+    if (full) {
+      K.text('F2', 427, 352, '已充满 · 请拔出充电枪', 'INK', 1);
+    } else if (R.CHARGE_REM_MIN >= 0) {
+      K.text('F2', 418, 352, '剩余时间', 'DIM', 2);
+      K.fmt('F3', 428, 352, FMT.TIME_MS, R.CHARGE_REM_MIN, 'INK', 0);
+    } else {
+      K.text('F2', 427, 352, '充电中...', 'DIM', 1);
+    }
+
+    if (R.BAT2_PCT >= 0) {
+      K.text('F0', 227, 384, 'BAT A', 'DIM', 0);
+      K.fmt('F1', 274, 384, FMT.INT, R.BAT1_PCT, 'INK', 0);
+      K.text('F0', 580, 384, 'BAT B', 'DIM', 2);
+      K.fmt('F1', 627, 384, FMT.INT, R.BAT2_PCT, 'INK', 2);
+    }
+    K.xreset();
+  }
+};
+
+/* 转向与双闪特效占位：单侧边缘光 + 三箭头瀑布；双闪对称警示脉冲（新主题应按 IP 定制） */
+function drawTurn(K, E) {
+  const cyc = E.turnPh / 0.42;
+  const glow = 0.3 + 0.7 * NTM.blinkSoft(E.turnPh);
+  const as = K.spriteSize('ARR');
+  if (E.tl > 0.01) {
+    K.grad(0, 34, 150, 404, 'TURN', 0.42 * E.tl * glow, 0, { dir: 'h', bands: 10 });
+    for (let i = 0; i < 3; i++) {
+      const a = cyc < 1 ? eo4(cyc * 3 - i) : 1 - eo4(cyc - 1);
+      K.sprite('ARRL', 96 - i * 34 - as.w / 2, 240 - as.h / 2, 'TURN', E.tl * a);
+    }
+  }
+  if (E.tr > 0.01) {
+    K.grad(704, 34, 150, 404, 'TURN', 0, 0.42 * E.tr * glow, { dir: 'h', bands: 10 });
+    for (let i = 0; i < 3; i++) {
+      const a = cyc < 1 ? eo4(cyc * 3 - i) : 1 - eo4(cyc - 1);
+      K.sprite('ARR', 758 + i * 34 - as.w / 2, 240 - as.h / 2, 'TURN', E.tr * a);
+    }
+  }
+  if (E.hz > 0.01) {
+    const ha = E.hz * glow;
+    K.grad(0, 34, 150, 404, 'HOT', 0.44 * ha, 0, { dir: 'h', bands: 10 });
+    K.grad(704, 34, 150, 404, 'HOT', 0, 0.44 * ha, { dir: 'h', bands: 10 });
+    K.rect(0, 31, 854, 3, 'HOT', 0.75 * ha);
+    K.rect(0, 477, 854, 3, 'HOT', 0.75 * ha);
+    K.sprite('ARRL', 46 - as.w / 2, 240 - as.h / 2, 'HOT', ha);
+    K.sprite('ARR', 808 - as.w / 2, 240 - as.h / 2, 'HOT', ha);
+  }
+}
+
+/* 弹窗最小中性占位框架（新主题请完全重写外框和排版，切勿照搬 EVA 样式） */
+function frame(K, R, E, title, body) {
+  K.clip(232, 344, R.CARD_ANIM, 'CLEAR');
+  K.rect(128, 68, 598, 326, 'BG', 0.94);
+  K.stroke(128, 68, 598, 326, 'LINE', 1, 0.9);
+  K.text('F2', 152, 92, title, 'ACC', 0);
+  K.rect(152, 108, 550, 1, 'LINE', 0.6);
+  body();
+  K.text('F0', 702, 376, '< 返回', 'DIM', 2);
+  const tf = 0.3 + 0.7 * NTM.blinkSoft(E.turnPh || 0), cs = K.spriteSize('CHEV');
+  if (E.tl > 0.01) K.sprite('CHEVL', 580, 84, 'TURN', E.tl * tf);
+  if (E.tr > 0.01) K.sprite('CHEV', 580 + cs.w + 8, 84, 'TURN', E.tr * tf);
+  if (E.hz > 0.01) {
+    K.sprite('CHEVL', 580, 84, 'HOT', E.hz * tf);
+    K.sprite('CHEV', 580 + cs.w + 8, 84, 'HOT', E.hz * tf);
+  }
+  K.unclip();
+  drawVolumeHud(K, R);
+}
+
+/* 自绘音量弹窗示例（0 状态槽：直接消费固件 EXT_MUSIC_VOLUME_REM 3.0→0.0s；
+ * 若主题状态槽充裕，亦可在 engine 中用 S.edge(R.MUSIC_VOLUME_SEQ) + S.oneshot(..., 3.0) 自管倒计时。
+ * 若主题省略 customVolume: true，固件会自动在右上角 (744,66) 叠绘 60×60 默认音量提示徽标） */
+function drawVolumeHud(K, R) {
+  const rem = R.MUSIC_VOLUME_REM;
+  if (rem <= 0.005) return;
+  const isUp = R.MUSIC_VOLUME_DIR >= 0;
+  const col = isUp ? 'ACC' : 'ACC2';
+  const a = clamp(rem / 0.26);
+  const dy = rem > 2.84 ? lerp(-14, 0, eo4(clamp((3.0 - rem) / 0.16))) : 0;
+  K.xform(0, dy, a);
+  K.rrect(652, 46, 180, 54, 10, 'BG2', 0.94);
+  K.stroke(652, 46, 180, 54, col, 1.5, 0.9, 10);
+  K.text('F0', 666, 62, isUp ? 'VOL +' : 'VOL -', col, 0);
+  if (R.MUSIC_VOLUME > 0.5) {
+    K.fmt('F1', 818, 62, FMT.PCT_INT, R.MUSIC_VOLUME, 'INK', 2);
+    K.seg(666, 78, 152, 10, 14, R.MUSIC_VOLUME / 100, { on: col, offA: 0.16 });
+  } else {
+    K.text('F1', 818, 76, isUp ? 'STEP +' : 'STEP -', col, 2);
+  }
+  K.xreset();
+}
+
+NTM.run(THEME);
+</script>
+</body>
+</html>
