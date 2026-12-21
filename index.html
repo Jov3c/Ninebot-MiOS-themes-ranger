@@ -54,16 +54,16 @@ const THEME = {
   },
 
   palettes: {   /* 角色令牌（spec/01 第七节）；同色不同透明度尽量用指令的 alpha 参数 */
-    C1: { name: '熔岩', BG: '#06070a', BG2: '#101218', LINE: '#2a2e36', INK: '#f4f4f2', DIM: '#8c8f96', GHOST: '#f4f4f222',
-          ACC: '#ff5f1f', ACC2: '#ffb020', HOT: '#ff2a1a', REGEN: '#5cff7a', N_BG: '#2a0603', N_FX: '#ff3b1f',
-          TURN: '#5cff7a', CLEAR: '#00000000' },
+    C1: { name: '纸墨', BG: '#FAF9F5', BG2: '#F2F0E9', LINE: '#DAD6C9', INK: '#141413', DIM: '#7A776E', GHOST: '#14141314',
+          ACC: '#141413', ACC2: '#2F2D28', HOT: '#141413', REGEN: '#4F4C44', N_BG: '#141413', N_FX: '#FAF9F5',
+          TURN: '#141413', CLEAR: '#00000000' },
     C2: { name: '极光', BG: '#04060c', BG2: '#0c1222', LINE: '#1f2a40', INK: '#eef6ff', DIM: '#7d8ba3', GHOST: '#eef6ff22',
           ACC: '#22d3ff', ACC2: '#9b7bff', HOT: '#ff3d8b', REGEN: '#4dffb0', N_BG: '#12052e', N_FX: '#b45bff',
           TURN: '#4dffb0', CLEAR: '#00000000' }
   },
 
   sprites: {   /* ≤64 张，全部是 A8 单色遮罩，绘制时染色 */
-    TITLE: { text: 'RANGER', family: 'Bahnschrift', px: 84, weight: 700, condense: 0.82, skew: 0.16 },
+    TITLE: { text: 'WELCOME,MASTER.', family: 'Bahnschrift', px: 84, weight: 700, condense: 0.82, skew: 0.16 },
     NOTE:  { text: '♪', family: 'Segoe UI Symbol', px: 96, weight: 400 },
     CHEV:  { w: 22, h: 18, draw(g, w, h) { g.beginPath(); g.moveTo(0, 0); g.lineTo(9, 0); g.lineTo(w, h / 2); g.lineTo(9, h); g.lineTo(0, h); g.lineTo(w - 9, h / 2); g.closePath(); g.fill(); } },
     CHEVL: { w: 22, h: 18, draw(g, w, h) { g.translate(w, 0); g.scale(-1, 1); g.beginPath(); g.moveTo(0, 0); g.lineTo(9, 0); g.lineTo(w, h / 2); g.lineTo(9, h); g.lineTo(0, h); g.lineTo(w - 9, h / 2); g.closePath(); g.fill(); } },
@@ -141,35 +141,55 @@ const THEME = {
   boot(K, R, V) {
     const t = R.BOOT_TIME;
     const bo = (a, d) => eo4((t - a) / d);
+    if (t >= 2.5) {
+      // 开机期宿主不运行主引擎，用独立状态生成揭幕底图。
+      const S = NTM.createState();
+      S._begin(R);
+      const E = this.engine(S, R, V);
+      S._end();
+      this.cockpit(K, R, E, V);
+      this.leftMenu(K, R, E, V);
+      const k = eo2((t - 2.5) / 0.3), half = 240 * k;
+      K.rect(0, 0, 854, 240 - half, 'BG', 1);
+      K.rect(0, 240 + half, 854, 240 - half, 'BG', 1);
+      K.rect(0, 239 - half, 854, 2, 'ACC', 0.9 * (1 - k));
+      K.rect(0, 239 + half, 854, 2, 'ACC', 0.9 * (1 - k));
+      return;
+    }
     K.clear('BG');
     /* 第一幕：中心水平线展开 */
     const half = 427 * bo(0, 0.7);
     K.rect(427 - half, 239, half * 2, 2, 'ACC', 0.9);
     K.rect(427 - half, 36, half * 2, 1, 'LINE', 0.7);
     K.rect(427 - half, 442, half * 2, 1, 'LINE', 0.7);
-    /* 第二幕：自检数据依次入场 + 仪表扫动 */
-    const rows = ['VCU', 'BMS', 'MCU', 'TPMS', 'GPS', 'LINK'];
-    rows.forEach((n, i) => {
+    const fade = t < 2.0 ? 1 : 1 - bo(2.0, 0.3);
+    const hk = bo(0.62, 0.35) * fade;
+    K.xform(-20 * (1 - bo(0.62, 0.35)), 0, hk);
+    K.text('F0', 40, 58, 'POWER-ON SELF TEST', 'DIM', 0);
+    K.rect(40, 68, 220, 1, 'LINE', 0.7);
+    K.xreset();
+    const rows = ['整车控制系统', '电池管理系统', '辅助供电系统', '制动防抱死系统', '胎压监测系统', '卫星定位系统'];
+    rows.forEach((name, i) => {
       const k = bo(0.7 + i * 0.07, 0.4);
-      K.xform(-20 * (1 - k), 0, k * (t < 2.0 ? 1 : 1 - bo(2.0, 0.3)));
-      K.text('F0', 40, 80 + i * 22, n, 'DIM', 0);
-      K.text('F0', 140, 80 + i * 22, t > 0.9 + i * 0.07 ? 'OK' : '..', 'ACC', 0);
+      K.xform(-20 * (1 - k), 0, k * fade);
+      K.text('F2', 40, 80 + i * 22, name, 'DIM', 0);
+      K.text('F2', 260, 80 + i * 22, t > 0.9 + i * 0.07 ? '完畢' : '-', 'ACC', 2);
     });
     K.xreset();
     const sweep = t < 0.9 ? 0 : t < 1.6 ? eo4((t - 0.9) / 0.7) : t < 1.75 ? 1 : 1 - eo4((t - 1.75) / 0.6);
     const sk = bo(0.8, 0.5) * (t < 2.0 ? 1 : 1 - bo(2.0, 0.25));
     K.xform(0, 16 * (1 - sk), sk);
-    K.speed(V === 0 ? 427 : 270, 205, sweep * 199, { font: 'F6', ghost: 'GHOST', act: 'INK' });
-    K.seg(227, 318, 400, 12, 24, sweep, { on: 'ACC', grad: 'HOT', offA: 0.12, slant: 6 });
+    if (sk > 0.002) K.seg(227, 318, 400, 12, 24, sweep, { on: 'ACC', grad: 'HOT', offA: 0.12 * sk, slant: 6 });
     K.xreset();
-    /* 第三幕：快门展开主标题，定格后淡出交接 */
     if (t > 1.95) {
-      const k = bo(1.95, 0.25), out = 1 - bo(2.5, 0.3);
+      const k = bo(1.95, 0.25), out = 1 - bo(2.32, 0.18);
       const sz = K.spriteSize('TITLE');
       K.clip(240, 140, k, 'ACC');
       K.rect(0, 160, 854, 160, 'BG', 0.85 * out);
       K.sprite('TITLE', 427 - sz.w / 2, 240 - sz.h / 2, 'INK', out);
-      K.text('F0', 427, 300, 'RIDE SYSTEM ONLINE', 'ACC', 1);
+      K.xform(0, 0, out);
+      K.text('F0', 427, 300, 'SYSTEM LOADED', 'ACC', 1);
+      K.xreset();
       K.unclip();
     }
   },
