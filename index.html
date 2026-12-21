@@ -287,13 +287,12 @@ const THEME = {
     K.text('F0', L.gx, L.gy + gh / 2 + 14, isRev ? 'REVERSE' : (R.GEAR_ID ? ['PARK', 'ASSIST', 'ECO', 'DRIVE', 'SPORT', 'FULL', 'FULL+'][R.GEAR_ID | 0] : (E.hill ? 'HOLD' : 'PARK')), isRev ? 'HOT' : (E.hill && !R.GEAR_ID ? 'ACC2' : 'DIM'), 1);
 
     K.xreset();
-    const tx = V === 0 ? 648 : 600, ty = V === 0 ? 270 : 402;
-    const tires = [['FRONT', R.F_TP_BAR, R.F_TP_TEMP], ['REAR', R.R_TP_BAR, R.R_TP_TEMP]];
+    const tires = [['F', R.F_TP_BAR, R.F_TP_TEMP], ['R', R.R_TP_BAR, R.R_TP_TEMP]];
     tires.forEach(([label, pressure, temperature], i) => {
-      const y = ty + i * 32;
-      K.text('F0', tx, y, label, 'DIM', 0);
-      K.fmt('F1', 752, y, FMT.BAR, pressure, 'INK', 2);
-      K.fmt('F1', 824, y, FMT.DEGC, temperature, 'DIM', 2);
+      const y = 416 + i * 24;
+      K.text('F0', 44, y, label, 'DIM', 0);
+      K.fmt('F1', 118, y, FMT.BAR, pressure, 'INK', 2);
+      K.fmt('F1', 176, y, FMT.DEGC, temperature, 'DIM', 2);
     });
 
     /* 底栏数据示例（仅占位：里程；按本 IP 构图自由设计，切勿无故硬塞 K.scope 示波器） */
