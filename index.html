@@ -688,7 +688,13 @@ function drawVolumeHud(K, R) {
   K.xreset();
 }
 
-NTM.run(THEME);
+// 网页演示输入与主题的固件寄存器读取分离。
+NTM.run({
+  ...THEME,
+  cockpit(K, R, E, V) {
+    THEME.cockpit(K, { ...R, F_TP_BAR: 1.6, IND_TP_ERR: 1 }, E, V);
+  }
+});
 </script>
 </body>
 </html>
