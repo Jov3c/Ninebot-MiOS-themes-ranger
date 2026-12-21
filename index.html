@@ -357,8 +357,8 @@ const THEME = {
     if (E.tl > 0.01) K.sprite('CHEVL', 330 - cs.w, 7, 'TURN', E.tl * tf);
     if (E.tr > 0.01) K.sprite('CHEV', 524, 7, 'TURN', E.tr * tf);
     if (E.hz > 0.01) {
-      K.sprite('CHEVL', 330 - cs.w, 7, 'HOT', E.hz * tf);
-      K.sprite('CHEV', 524, 7, 'HOT', E.hz * tf);
+      K.sprite('CHEVL', 330 - cs.w, 7, 'TURN', E.hz * tf);
+      K.sprite('CHEV', 524, 7, 'TURN', E.hz * tf);
     }
     if (R.CARD_ANIM < 0.01) drawVolumeHud(K, R);
   },
@@ -635,12 +635,12 @@ function drawTurn(K, E) {
   }
   if (E.hz > 0.01) {
     const ha = E.hz * glow;
-    K.grad(0, 34, 150, 404, 'HOT', 0.44 * ha, 0, { dir: 'h', bands: 10 });
-    K.grad(704, 34, 150, 404, 'HOT', 0, 0.44 * ha, { dir: 'h', bands: 10 });
-    K.rect(0, 31, 854, 3, 'HOT', 0.75 * ha);
-    K.rect(0, 477, 854, 3, 'HOT', 0.75 * ha);
-    K.sprite('ARRL', 46 - as.w / 2, 240 - as.h / 2, 'HOT', ha);
-    K.sprite('ARR', 808 - as.w / 2, 240 - as.h / 2, 'HOT', ha);
+    K.grad(0, 34, 150, 404, 'TURN', 0.44 * ha, 0, { dir: 'h', bands: 10 });
+    K.grad(704, 34, 150, 404, 'TURN', 0, 0.44 * ha, { dir: 'h', bands: 10 });
+    K.rect(0, 31, 854, 3, 'TURN', 0.75 * ha);
+    K.rect(0, 477, 854, 3, 'TURN', 0.75 * ha);
+    K.sprite('ARRL', 46 - as.w / 2, 240 - as.h / 2, 'TURN', ha);
+    K.sprite('ARR', 808 - as.w / 2, 240 - as.h / 2, 'TURN', ha);
   }
 }
 
@@ -657,8 +657,8 @@ function frame(K, R, E, title, body) {
   if (E.tl > 0.01) K.sprite('CHEVL', 580, 84, 'TURN', E.tl * tf);
   if (E.tr > 0.01) K.sprite('CHEV', 580 + cs.w + 8, 84, 'TURN', E.tr * tf);
   if (E.hz > 0.01) {
-    K.sprite('CHEVL', 580, 84, 'HOT', E.hz * tf);
-    K.sprite('CHEV', 580 + cs.w + 8, 84, 'HOT', E.hz * tf);
+    K.sprite('CHEVL', 580, 84, 'TURN', E.hz * tf);
+    K.sprite('CHEV', 580 + cs.w + 8, 84, 'TURN', E.hz * tf);
   }
   K.unclip();
   drawVolumeHud(K, R);
