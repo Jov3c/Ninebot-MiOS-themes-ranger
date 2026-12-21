@@ -56,10 +56,10 @@ const THEME = {
   palettes: {   /* 角色令牌（spec/01 第七节）；同色不同透明度尽量用指令的 alpha 参数 */
     C1: { name: '纸墨', BG: '#FAF9F5', BG2: '#F2F0E9', LINE: '#DAD6C9', INK: '#141413', DIM: '#7A776E', GHOST: '#14141314',
           ACC: '#141413', ACC2: '#2F2D28', HOT: '#141413', REGEN: '#4F4C44', N_BG: '#141413', N_FX: '#FAF9F5',
-          TURN: '#141413', PASS: '#2E7D32', CLEAR: '#00000000' },
+          TURN: '#FF5F1F', REGEN_BAR: '#D7FF64', PASS: '#2E7D32', CLEAR: '#00000000' },
     C2: { name: '极光', BG: '#04060c', BG2: '#0c1222', LINE: '#1f2a40', INK: '#eef6ff', DIM: '#7d8ba3', GHOST: '#eef6ff22',
           ACC: '#22d3ff', ACC2: '#9b7bff', HOT: '#ff3d8b', REGEN: '#4dffb0', N_BG: '#12052e', N_FX: '#b45bff',
-          TURN: '#4dffb0', PASS: '#5CFF7A', CLEAR: '#00000000' }
+          TURN: '#FF5F1F', REGEN_BAR: '#D7FF64', PASS: '#5CFF7A', CLEAR: '#00000000' }
   },
 
   sprites: {   /* ≤64 张，全部是 A8 单色遮罩，绘制时染色 */
@@ -229,7 +229,7 @@ const THEME = {
     K.text('F1', L.spx + 150, L.spy + 70, 'KM/H', n > 0.2 ? 'N_FX' : 'DIM', 2);
     const pw = clamp(R.POWER_W / 5000);
     K.seg(L.barX, L.barY, L.barW, 14, 24, pw, { on: n > 0.2 ? 'N_FX' : 'ACC', grad: 'HOT', offA: 0.12, slant: 6 });
-    K.seg(L.barX, L.barY + 20, L.barW * clamp(-R.POWER_W / 1500), 4, 1, 1, { on: 'REGEN' });
+    K.seg(L.barX, L.barY + 20, L.barW * clamp(-R.POWER_W / 1500), 4, 1, 1, { on: 'REGEN_BAR' });
     K.fmt('F4', L.barX + L.barW, L.barY + 54, FMT.KW_NUM, R.POWER_W, n > 0.2 ? 'N_FX' : 'INK', 2);
     K.text('F1', L.barX + L.barW + 6, L.barY + 62, 'kW', 'DIM', 0);
     K.fmt('F0', L.barX, L.barY + 46, FMT.PEAK_KW, R.PEAK_PWR_W, 'DIM', 0);
