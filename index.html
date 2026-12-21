@@ -163,17 +163,12 @@ const THEME = {
     K.rect(427 - half, 36, half * 2, 1, 'LINE', 0.7);
     K.rect(427 - half, 442, half * 2, 1, 'LINE', 0.7);
     const fade = t < 2.0 ? 1 : 1 - bo(2.0, 0.3);
-    const hk = bo(0.62, 0.35) * fade;
-    K.xform(-20 * (1 - bo(0.62, 0.35)), 0, hk);
-    K.text('F1', 40, 58, 'POWER-ON SELF TEST', 'DIM', 0);
-    K.rect(40, 72, 240, 1, 'LINE', 0.7);
-    K.xreset();
     const rows = ['VCU', 'BMS', 'DCDC', 'ABS', 'TPMS', 'GPS'];
     rows.forEach((name, i) => {
       const k = bo(0.7 + i * 0.07, 0.4), done = t > 0.9 + i * 0.07;
       K.xform(-20 * (1 - k), 0, k * fade);
-      K.text('F1', 40, 88 + i * 26, name, 'DIM', 0);
-      K.text('F1', 280, 88 + i * 26, done ? 'OK' : '-', done ? 'PASS' : 'ACC', 2);
+      K.text('F0', 40, 88 + i * 26, name, 'DIM', 0);
+      K.text('F0', 280, 88 + i * 26, done ? 'OK' : '-', done ? 'PASS' : 'ACC', 2);
     });
     K.xreset();
     const sweep = t < 0.9 ? 0 : t < 1.6 ? eo4((t - 0.9) / 0.7) : t < 1.75 ? 1 : 1 - eo4((t - 1.75) / 0.6);
