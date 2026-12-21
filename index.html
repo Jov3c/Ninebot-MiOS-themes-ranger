@@ -342,24 +342,18 @@ const THEME = {
     if (R.CARD_ANIM < 0.01) drawVolumeHud(K, R);
   },
 
-  /* ------------------------------------------------------------- MENU
-   * 6 项功能菜单（历史回调名为 leftMenu，对应固件 PROG_LEFT_MENU）。
-   * 注意：固件不限制菜单画在左侧！以下仅为底部横向 Dock 占位示例，
-   * 新主题可按自身构图自由放在底部 / 顶部 / 左侧 / 右侧 / 居中悬浮。 */
+  /* ------------------------------------------------------------- MENU */
   leftMenu(K, R, E, V) {
     if (E.menu < 0.01) return;
-    const items = [['讯息', 'MSG'], ['导航', 'NAV'], ['功率', 'PWR'], ['音乐', 'MUSIC'], ['行程', 'TRIP'], ['设置', 'SET']];
-    const x0 = 67, cw = 114, gap = 8, y = 396;
-    const mk = eo4(E.menu);
-    items.forEach(([zh, en], i) => {
-      const k = eo4(E.menu * 1.4 - i * 0.06);
-      K.xform(0, 72 * (1 - k), k);
-      K.panel(x0 + i * (cw + gap), y, cw, 44, { fill: 'BG2', fa: 0.92, border: 'LINE', lw: 1, ch: 8, mode: 0 });
-      K.text('F2', x0 + i * (cw + gap) + 14, y + 22, zh, 'INK', 0);
-      K.text('F0', x0 + i * (cw + gap) + cw - 10, y + 23, en, 'DIM', 2);
+    const items = ['讯息', '导航', '功率', '音乐', '行程', '设置'];
+    const cursor = R.DOCK_CURSOR | 0, cx = 104;
+    K.xform(0, 0, eo4(E.menu));
+    K.text('F7', cx, 230, items[cursor], 'INK', 1);
+    items.forEach((_, i) => {
+      const x = cx + (i - 2.5) * 14;
+      if (i === cursor) K.rect(x - 6, 255, 12, 3, 'ACC', 1);
+      else K.circle(x, 256.5, 1.5, 'DIM', 0.6);
     });
-    K.xform(0, 72 * (1 - mk), mk);
-    K.panel(x0 + E.cur * (cw + gap), y, cw, 44, { fill: 'ACC', fa: 0.22, border: 'ACC', lw: 2, ch: 8, mode: 0 });
     K.xreset();
   },
 
