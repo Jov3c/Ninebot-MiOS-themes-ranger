@@ -168,11 +168,11 @@ const THEME = {
     K.text('F0', 40, 58, 'POWER-ON SELF TEST', 'DIM', 0);
     K.rect(40, 68, 220, 1, 'LINE', 0.7);
     K.xreset();
-    const rows = ['整车控制系统', '电池管理系统', '辅助供电系统', '制动防抱死系统', '胎压监测系统', '卫星定位系统'];
+    const rows = ['VCU', 'BMS', 'DCDC', 'ABS', 'TPMS', 'GPS'];
     rows.forEach((name, i) => {
       const k = bo(0.7 + i * 0.07, 0.4);
       K.xform(-20 * (1 - k), 0, k * fade);
-      K.text('F2', 40, 80 + i * 22, name, 'DIM', 0);
+      K.text('F0', 40, 80 + i * 22, name, 'DIM', 0);
       K.text('F2', 260, 80 + i * 22, t > 0.9 + i * 0.07 ? '完畢' : '-', 'ACC', 2);
     });
     K.xreset();
@@ -278,7 +278,6 @@ const THEME = {
     K.unclip();
     const sPulse = E.shift.running ? (1 - E.shift.k) : 0;
     K.stroke(L.gx - 52, L.gy - gh / 2, 104, gh, (isRev || R.GEAR_ID) ? gcol : (E.hill ? 'ACC2' : 'LINE'), 1.5 + 2.5 * sPulse, 0.9);
-    K.frame('RET', E.ret, L.gx + 52 - 28, L.gy - gh / 2 - 28, (isRev || R.GEAR_ID) ? gcol : (E.hill ? 'ACC2' : 'DIM'), 0.9);
     K.text('F0', L.gx, L.gy + gh / 2 + 14, isRev ? 'REVERSE' : (R.GEAR_ID ? ['PARK', 'ASSIST', 'ECO', 'DRIVE', 'SPORT', 'FULL', 'FULL+'][R.GEAR_ID | 0] : (E.hill ? 'HOLD' : 'PARK')), isRev ? 'HOT' : (E.hill && !R.GEAR_ID ? 'ACC2' : 'DIM'), 1);
 
     /* 底栏数据示例（仅占位：里程；按本 IP 构图自由设计，切勿无故硬塞 K.scope 示波器） */
