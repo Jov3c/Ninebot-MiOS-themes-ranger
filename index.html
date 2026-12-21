@@ -286,6 +286,16 @@ const THEME = {
     K.stroke(L.gx - 52, L.gy - gh / 2, 104, gh, (isRev || R.GEAR_ID) ? gcol : (E.hill ? 'ACC2' : 'LINE'), 1.5 + 2.5 * sPulse, 0.9);
     K.text('F0', L.gx, L.gy + gh / 2 + 14, isRev ? 'REVERSE' : (R.GEAR_ID ? ['PARK', 'ASSIST', 'ECO', 'DRIVE', 'SPORT', 'FULL', 'FULL+'][R.GEAR_ID | 0] : (E.hill ? 'HOLD' : 'PARK')), isRev ? 'HOT' : (E.hill && !R.GEAR_ID ? 'ACC2' : 'DIM'), 1);
 
+    K.xreset();
+    const tx = V === 0 ? 648 : 600, ty = V === 0 ? 270 : 402;
+    const tires = [['FRONT', R.F_TP_BAR, R.F_TP_TEMP], ['REAR', R.R_TP_BAR, R.R_TP_TEMP]];
+    tires.forEach(([label, pressure, temperature], i) => {
+      const y = ty + i * 32;
+      K.text('F0', tx, y, label, 'DIM', 0);
+      K.fmt('F1', 752, y, FMT.BAR, pressure, 'INK', 2);
+      K.fmt('F1', 824, y, FMT.DEGC, temperature, 'DIM', 2);
+    });
+
     /* 底栏数据示例（仅占位：里程；按本 IP 构图自由设计，切勿无故硬塞 K.scope 示波器） */
     K.xreset();
     K.fmt('F1', 820, 462, FMT.ODO8_NUM, R.ODO_KM, 'INK', 2);
