@@ -236,18 +236,18 @@ const THEME = {
     const p4 = n > 0.01 ? pulse(E.nclk * 4) : 0;
     const shake = E.slam.running ? 5 * (1 - E.slam.p) * Math.sin(E.slam.el * 70) : 0;
     K.xform(shake * 0.5, 0, parkDim);
+    const dy = 24;   /* 功率格子与码表读数整体下移，状态横幅仍按 spy 定位 */
     if (n > 0.01) {
       const gs = K.spriteSize('GLOW');
-      K.sprite('GLOW', L.spx - gs.w / 2, L.spy + 62 - gs.h / 2, 'N_FX', n * (0.45 + 0.55 * p4));
+      K.sprite('GLOW', L.spx - gs.w / 2, L.spy + 62 + dy - gs.h / 2, 'N_FX', n * (0.45 + 0.55 * p4));
     }
-    K.speed(L.spx, L.spy, R.SPEED, { font: 'F6', ghost: 'GHOST', act: 'INK' });
-    K.text('F1', L.spx + 150, L.spy + 70, 'KM/H', n > 0.2 ? 'N_FX' : 'DIM', 2);
+    K.fmt('F5', L.spx, L.spy + dy, FMT.INT, R.SPEED, 'INK', 1);
+    K.text('F1', L.spx, L.spy + dy + 52, 'KM/H', n > 0.2 ? 'N_FX' : 'DIM', 1);
     const pw = clamp(R.POWER_W / 5000);
-    K.seg(L.barX, L.barY, L.barW, 14, 24, pw, { on: n > 0.2 ? 'N_FX' : 'ACC', grad: 'HOT', offA: 0.12, slant: 6 });
-    K.seg(L.barX, L.barY + 20, L.barW * clamp(-R.POWER_W / 1500), 4, 1, 1, { on: 'REGEN_BAR' });
-    K.fmt('F4', L.barX + L.barW, L.barY + 54, FMT.KW_NUM, R.POWER_W, n > 0.2 ? 'N_FX' : 'INK', 2);
-    K.text('F1', L.barX + L.barW + 6, L.barY + 62, 'kW', 'DIM', 0);
-    K.fmt('F0', L.barX, L.barY + 46, FMT.PEAK_KW, R.PEAK_PWR_W, 'DIM', 0);
+    K.seg(L.barX, L.barY + dy, L.barW, 14, 24, pw, { on: n > 0.2 ? 'N_FX' : 'ACC', grad: 'HOT', offA: 0.12, slant: 6 });
+    K.seg(L.barX, L.barY + dy + 20, L.barW * clamp(-R.POWER_W / 1500), 4, 1, 1, { on: 'REGEN_BAR' });
+    K.fmt('F3', L.barX + L.barW, L.barY + dy + 40, FMT.KW_NUM, R.POWER_W, n > 0.2 ? 'N_FX' : 'INK', 2);
+    K.text('F0', L.barX + L.barW + 6, L.barY + dy + 48, 'kW', 'DIM', 0);
 
     /* 左翼电量（开机充电时高亮提示，且不遮挡底部菜单） */
     const lx = V === 0 ? 44 : 600, ly = V === 0 ? 130 : 310;
