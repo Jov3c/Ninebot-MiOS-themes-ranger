@@ -119,6 +119,17 @@ const THEME = {
     const nclk = S.loop('nclk', nitro > 0.01 ? 1 : 0, 900);
     const ret = S.loop('ret', 3 + R.SPEED / 5, 8);   /* 准星旋转帧号，车越快转越快 */
 
+    /* 公路条相位：按像素累加，P 档 / 速度 0 / 倒车时定格，回收时倒退（与 L1 同一节奏） */
+    const road = S.loop('road', ready && R.IND_REVERSE < 0.5 && R.SPEED > 0.05 ? R.SPEED * 1.7 * (1 - 1.7 * rl) : 0, 1e6);
+    /* 导航进度：NTM 没有总里程寄存器，用本次导航里见过的最大剩余里程反推走过的那段 */
+    let naviProg = 0.5;
+    if (R.NAVI_ACTIVE >= 0.5) {
+      const rem = Math.max(0, R.NAVI_REM_M);
+      const tot = Math.max(S.var('naviTot'), rem);
+      S.set('naviTot', tot);
+      naviProg = tot > 0 ? 1 - rem / tot : 0;
+    } else S.set('naviTot', 0);
+
     const target = R.DOCK_CURSOR;
     let cur = S.var('cur', target), menuLabel = S.var('menuLabel', target), menuAlpha = S.var('menuAlpha', 1);
     cur = lerp(cur, target, clamp(R.DT * 6 / T.CURSOR));
@@ -142,7 +153,7 @@ const THEME = {
     const tr = S.follow('tr', R.TURN_R, 0.001, 0.3);
     const hz = S.follow('hz', R.HAZARD, 0.001, 0.3);
 
-    return { ready, hill, shift, gFrom: S.var('gFrom'), gTo: S.var('gTo'), park, chg, regen, nitro, slam, run, nclk, ret, cur, menuLabel, menuAlpha, menu, turnPh, tl, tr, hz };
+    return { ready, hill, shift, gFrom: S.var('gFrom'), gTo: S.var('gTo'), park, chg, regen, nitro, slam, run, nclk, ret, road, naviProg, cur, menuLabel, menuAlpha, menu, turnPh, tl, tr, hz };
   },
 
   /* 待机充电独立引擎（仅 standby_charging=1 进入 PROG_CHARGE 时执行，独立 32 状态槽） */
@@ -308,6 +319,7 @@ const THEME = {
     K.xreset();
     K.fmt('F1', 820, 462, FMT.ODO8_NUM, R.ODO_KM, 'INK', 2);
     K.text('F0', 824, 464, 'km', 'DIM', 0);
+    if (V === 0) drawRoad(K, R, E, L, parkDim);
 
     /* L4 高潮示例（局部强爆发占位：保留主仪表 + 上下高能光晕 + 4Hz 脉冲；
      * 实际主题可按 IP 自由选择局部强爆发或整屏接管，见 spec/01 第四节） */
@@ -647,6 +659,98 @@ function drawTurn(K, E) {
     K.sprite('ARRL', 46 - as.w / 2, 240 - as.h / 2, 'TURN', ha);
     K.sprite('ARR', 808 - as.w / 2, 240 - as.h / 2, 'TURN', ha);
   }
+}
+
+/* 公路进度条（功率格子正下方，只做 V1 中轴）：
+ * 无导航 = 一条向前滚的手绘公路，小车居中；导航中 = 走过的那段涂黑，小车停在黑/白边界。
+ * P 档、速度 0、倒车时相位不累加 ⇒ 路面虚线、车轮、车身起伏一起定格。 */
+const ROAD = { top: 448, bot: 472, lane: 460, pitch: 34, dash: 16, pad: 16, wr: 5 };
+const ROAD_EDGES = {};
+function roadEdge(x0, w, y, seed) {   /* 边线是静态的，按位置缓存，滚动只移动虚线 */
+  const key = x0 + ':' + y;
+  if (!ROAD_EDGES[key]) {
+    const pts = [];
+    for (let i = 0; i <= 10; i++) {
+      const x = x0 + (w * i) / 10;
+      pts.push([x, y + Math.sin(x * 0.037 + seed) * 1.2 + Math.sin(x * 0.111 + seed * 2.7) * 0.55]);
+    }
+    ROAD_EDGES[key] = pts;
+  }
+  return ROAD_EDGES[key];
+}
+
+function drawRoad(K, R, E, L, parkDim) {
+  const x0 = L.barX, w = L.barW, x1 = x0 + w;
+  const top = ROAD.top, bot = ROAD.bot, lane = ROAD.lane, pitch = ROAD.pitch;
+  const navi = R.NAVI_ACTIVE >= 0.5;
+  const rev = R.IND_REVERSE >= 0.5;
+  const a = parkDim * (rev ? 0.55 : 1);
+  const sx = Math.round(x0 + ROAD.pad + (navi ? clamp(E.naviProg) : 0.5) * (w - ROAD.pad * 2));
+
+  /* 走过的那段用斜线阴影涂黑：实心黑条会变成粗进度条，手绘主题里改用排线 */
+  if (navi && sx > x0 + 6) {
+    for (let x = x0 + 1; x < sx - 3; x += 7) {
+      const xe = Math.min(x + 7, sx - 2), t = (xe - x) / 7;
+      K.line(x, bot - 3.5, xe, bot - 3.5 - t * (bot - top - 7), 'ACC', 2.2, 0.5 * a);
+    }
+  }
+
+  /* 手绘边线（上下两条各自抖动，收进 24px 路幅以内） */
+  K.polyline(roadEdge(x0, w, top, 0.4), 'INK', 2, 0.8 * a);
+  K.polyline(roadEdge(x0, w, bot, 2.1), 'INK', 2, 0.6 * a);
+
+  /* 中线虚线随相位向前跑；黑掉的那段改用纸色，路面仍然是路而不是一条实心黑条 */
+  const off = ((E.road % pitch) + pitch) % pitch;
+  for (let i = -1; i * pitch - off < w; i++) {
+    const x = x0 + i * pitch - off;
+    const ca = Math.max(x0, x), cb = Math.min(x1, x + ROAD.dash);
+    if (cb - ca < 1.5) continue;
+    const done = navi && cb <= sx;
+    const y = lane + Math.sin(x * 0.05 + 1.2) * 1.1;
+    K.line(ca, y, cb, y, done ? 'BG' : 'DIM', 2.6, a * (done ? 0.95 : 0.7));
+  }
+
+  /* 起点刻痕 + 终点旗 + 两端站名 */
+  K.circle(x0 + 4, lane, 3, 'ACC', 0.9 * a);
+  K.line(x1 - 3, top + 3, x1 - 3, bot - 3, 'INK', 1.8, 0.8 * a);
+  K.poly([[0, 0], [-11, 3.4], [0, 7]], x1 - 3, top + 3, 'ACC', { alpha: 0.9 * a });
+  K.xform(0, 0, a);
+  K.text('F0', x0 - 8, lane, 'START', 'DIM', 2);
+  K.text('F0', x1 + 8, lane, 'GOAL', 'DIM', 0);
+  K.xreset();
+
+  const bob = Math.sin(E.road * 0.33) * 0.8;
+  const wy = bot - 6 + bob;                        /* 轮心：轮胎刚好压在路面下沿 */
+  const lampX = sx + 16.5, lampY = wy - 10;
+
+  /* 车灯跟随真机灯光状态：近光压向路面，远光放平拉长 */
+  if (R.BEAM_ON >= 0.5) {
+    const far = R.IND_BEAM_MODE >= 2.5;
+    const len = far ? 80 : 46;
+    const cone = far ? [[len, -4.5], [0, -1.6], [len, 9]] : [[len, 3.5], [0, -1.6], [len, 15]];
+    K.poly(cone, lampX, lampY, 'ACC', { alpha: (far ? 0.13 : 0.16) * a });
+    K.poly(cone, lampX, lampY, 'ACC2', { mode: 2, lw: 1.1, alpha: (far ? 0.5 : 0.42) * a });
+    K.circle(lampX - 1.5, lampY, 3.6, 'ACC', 0.22 * a);
+  }
+
+  /* 小电动车，车头向右：后体轮廓一笔连到踏板，只描边不填充，免得糊成一团墨 */
+  const spin = (E.road / (Math.PI * 2 * ROAD.wr)) * Math.PI * 2;
+  const bx = Math.cos(spin) * (ROAD.wr - 1.2), by = Math.sin(spin) * (ROAD.wr - 1.2);
+  [sx - 11, sx + 12].forEach((hx) => {
+    K.arc(hx, wy, ROAD.wr, 0, 360, 'INK', 2, a);
+    K.line(hx - bx, wy - by, hx + bx, wy + by, 'DIM', 1.1, 0.85 * a);
+    K.circle(hx, wy, 1.1, 'INK', a);
+  });
+  K.path([
+    { op: 'M', x: sx - 17, y: wy - 2.5 },
+    { op: 'L', x: sx - 17, y: wy - 9.5 },
+    { op: 'Q', cpx: sx - 16, cpy: wy - 12.5, x: sx - 9, y: wy - 11.5 },
+    { op: 'L', x: sx - 8, y: wy - 2.5 },
+    { op: 'L', x: sx + 8, y: wy - 2.5 }
+  ], 'INK', { lw: 2.2, alpha: a });
+  K.line(sx + 8, wy - 2.5, sx + 12.5, wy - 13, 'INK', 2.2, a);
+  K.line(sx + 9.5, wy - 14, sx + 15.5, wy - 13, 'INK', 2.2, a);
+  K.circle(lampX - 2.5, lampY, 2.2, 'INK', a);
 }
 
 /* 弹窗最小中性占位框架（新主题请完全重写外框和排版，切勿照搬 EVA 样式） */
