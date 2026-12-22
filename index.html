@@ -546,16 +546,16 @@ const THEME = {
           K.dyn(DYN.SET_ROW_DESC, 290, y + 38, 12, 'DIM', 0, { idx: rIdx, maxW: 300 });
 
           if (kind === 0) {
-            /* 开关胶囊 */
+            /* 开关胶囊：开 = 墨底纸色滑块，关 = 浅底灰滑块，滑块半径 8 留 5px 环隙 */
             const on = val >= 0.5;
-            K.rrect(682, y + 12, 54, 26, 13, on ? 'ACC' : 'LINE', on ? 0.9 : 0.65);
-            K.circle(695 + 28 * clamp(anim), y + 25, 9, 'INK', 0.98);
+            K.rrect(682, y + 12, 54, 26, 13, on ? 'ACC' : 'LINE', on ? 1 : 0.9);
+            K.circle(695 + 28 * clamp(anim), y + 25, 8, on ? 'BG' : 'DIM', 1);
           } else {
-            /* 选项 / 步进 / 动作值徽标 */
-            const badgeCol = isSel && edit ? 'ACC2' : isSel ? 'ACC' : 'LINE';
-            K.rrect(616, y + 10, 122, 30, 6, badgeCol, isSel && edit ? 0.35 : 0.2);
-            K.stroke(616, y + 10, 122, 30, badgeCol, 1.2, 0.85, 6);
-            K.dyn(DYN.SET_ROW_VAL, 677, y + 25, 15, isSel && edit ? 'ACC2' : 'INK', 1, { idx: rIdx, maxW: 112, heavy: isSel });
+            /* 选项 / 步进 / 动作值徽标：未选中只留浅底，选中加描边，编辑态换强调色 */
+            const bc = isSel && edit ? 'ACC2' : isSel ? 'ACC' : 'LINE';
+            K.rrect(616, y + 12, 122, 26, 8, bc, isSel ? (edit ? 0.16 : 0.12) : 0.5);
+            if (isSel) K.stroke(616, y + 12, 122, 26, bc, 1.4, 0.95, 8);
+            K.dyn(DYN.SET_ROW_VAL, 677, y + 25, 15, isSel && edit ? 'ACC2' : isSel ? 'INK' : 'DIM', 1, { idx: rIdx, maxW: 112, heavy: isSel });
           }
         }
         /* 右侧滚动条 */
