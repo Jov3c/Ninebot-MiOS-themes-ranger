@@ -736,7 +736,9 @@ NTM.run({
     const note = mk('span', 'color:#8a93a0');
     const bar = mk('i', 'display:block;height:12px;background:#ff5f1f;border-radius:2px');
     const slider = mk('input', 'width:120px', { type: 'range', min: 60, max: 240, step: 1, value: ppi });
-    const cal = mk('label', 'display:flex;align-items:center;gap:5px;color:#8a93a0', {}, bar, slider);
+    const tip = mk('span', '', {}, '校准条 = 银行卡宽 85.6 mm，拖滑块到与真卡同宽 · 屏幕标定');
+    const val = mk('span', 'min-width:56px;color:#cfd3da');
+    const cal = mk('label', 'display:flex;align-items:center;gap:5px;color:#8a93a0', {}, bar, tip, slider, val);
     document.head.append(css);
     stage.after(mk('div', '', { className: 'ntm-row' }, btn, note, cal));
 
@@ -746,9 +748,10 @@ NTM.run({
       btn.classList.toggle('on', on);
       css.textContent = on ? `#ntm-stage>canvas{width:${px(mmW)}px;height:${px(mmH)}px}` : '';
       bar.style.width = px(CARD) + 'px';
+      val.textContent = ppi + ' ppi';
       cal.style.display = on ? 'flex' : 'none';
       note.textContent = on
-        ? `可视区 ${mmW.toFixed(1)} × ${mmH.toFixed(1)} mm · 缩放 ${(px(mmW) / W).toFixed(3)}×`
+        ? `可视区 ${mmW.toFixed(1)} × ${mmH.toFixed(1)} mm · 显示比例 ${(px(mmW) / W).toFixed(3)}×`
         : '854 × 480 原尺寸';
     };
     btn.onclick = () => { on = !on; draw(); };
