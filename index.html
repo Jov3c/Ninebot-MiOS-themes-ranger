@@ -347,17 +347,17 @@ const THEME = {
     K.xform(0, 8 * (1 - pk), pk * (1 - cg));
     if (E.hill) {
       K.panel(377, 5, 100, 21, { fill: 'ACC2', fa: 0.18, border: 'ACC2', lw: 1, mode: 2 });
-      K.text('F0', 427, 16, 'H · HOLD', 'ACC2', 1);
+      K.text('F0', 427, 16, 'HOLDING', 'ACC2', 1);
     } else {
       K.panel(377, 5, 100, 21, { border: 'INK', lw: 1, mode: 2 });
-      K.text('F0', 427, 16, 'P · PARK', 'INK', 1);
+      K.text('F0', 427, 16, 'PARKING', 'INK', 1);
     }
     K.xform(0, 0, cg);
     K.panel(377, 5, 100, 21, { fill: 'REGEN', fa: 0.2, border: 'REGEN', lw: 1, mode: 2 });
     K.text('F0', 427, 16, R.CHARGE_FULL >= 0.5 ? 'FULL' : 'CHARGING', 'REGEN', 1);
     K.xform(0, -8 * pk, 1 - pk);
-    K.panel(377, 5, 100, 21, { fill: isRev ? 'HOT' : 'ACC', fa: 1, mode: 1, ch: 6 });
-    K.text('F1', 432, 16, isRev ? 'R · REV' : 'READY', 'BG', 1);
+    K.panel(377, 5, 100, 21, { fill: isRev ? 'HOT' : 'ACC', fa: 1, mode: 2 });
+    K.text('F1', 427, 16, isRev ? 'REV' : 'READY', 'BG', 1);   /* 与其他状态条同形同尺寸；斜切去掉后文字回真中心 */
     K.xreset();
     const cs = K.spriteSize('CHEV'), tf = 0.3 + 0.7 * NTM.blinkSoft(E.turnPh);
     if (E.tl > 0.01) K.sprite('CHEVL', 330 - cs.w, 7, 'TURN', E.tl * tf);
