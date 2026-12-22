@@ -178,8 +178,8 @@ const THEME = {
     rows.forEach((name, i) => {
       const k = bo(0.7 + i * 0.07, 0.4), done = t > 0.9 + i * 0.07;
       K.xform(-20 * (1 - k), 0, k * fade);
-      K.text('F0', 40, 88 + i * 26, name, 'DIM', 0);
-      K.text('F0', 280, 88 + i * 26, done ? 'OK' : '-', done ? 'PASS' : 'ACC', 2);
+      K.text('F0', 307, 88 + i * 26, name, 'DIM', 0);
+      K.text('F0', 547, 88 + i * 26, done ? 'OK' : '-', done ? 'PASS' : 'ACC', 2);
     });
     K.xreset();
     const sweep = t < 0.9 ? 0 : t < 1.6 ? eo4((t - 0.9) / 0.7) : t < 1.75 ? 1 : 1 - eo4((t - 1.75) / 0.6);
