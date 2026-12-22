@@ -662,9 +662,9 @@ function drawTurn(K, E) {
 }
 
 /* 公路进度条（功率格子正下方，只做 V1 中轴）：
- * 无导航 = 一条向前滚的手绘公路，小车居中；导航中 = 走过的那段涂黑，小车停在黑/白边界。
- * P 档、速度 0、倒车时相位不累加 ⇒ 路面虚线、车轮、车身起伏一起定格。 */
-const ROAD = { top: 448, bot: 472, lane: 460, pitch: 34, dash: 16, pad: 16, wr: 5 };
+ * 无导航 = 一条向前滚的手绘公路；导航中 = 走过的那段排线涂黑，黑/白边界就是进度。
+ * P 档、速度 0、倒车时相位不累加 ⇒ 路面虚线定格。 */
+const ROAD = { top: 448, bot: 472, lane: 460, pitch: 34, dash: 16, pad: 16 };
 const ROAD_EDGES = {};
 function roadEdge(x0, w, y, seed) {   /* 边线是静态的，按位置缓存，滚动只移动虚线 */
   const key = x0 + ':' + y;
@@ -709,48 +709,6 @@ function drawRoad(K, R, E, L, parkDim) {
     const y = lane + Math.sin(x * 0.05 + 1.2) * 1.1;
     K.line(ca, y, cb, y, done ? 'BG' : 'DIM', 2.6, a * (done ? 0.95 : 0.7));
   }
-
-  /* 起点刻痕 + 终点旗 + 两端站名 */
-  K.circle(x0 + 4, lane, 3, 'ACC', 0.9 * a);
-  K.line(x1 - 3, top + 3, x1 - 3, bot - 3, 'INK', 1.8, 0.8 * a);
-  K.poly([[0, 0], [-11, 3.4], [0, 7]], x1 - 3, top + 3, 'ACC', { alpha: 0.9 * a });
-  K.xform(0, 0, a);
-  K.text('F0', x0 - 8, lane, 'START', 'DIM', 2);
-  K.text('F0', x1 + 8, lane, 'GOAL', 'DIM', 0);
-  K.xreset();
-
-  const bob = Math.sin(E.road * 0.33) * 0.8;
-  const wy = bot - 6 + bob;                        /* 轮心：轮胎刚好压在路面下沿 */
-  const lampX = sx + 16.5, lampY = wy - 10;
-
-  /* 车灯跟随真机灯光状态：近光压向路面，远光放平拉长 */
-  if (R.BEAM_ON >= 0.5) {
-    const far = R.IND_BEAM_MODE >= 2.5;
-    const len = far ? 80 : 46;
-    const cone = far ? [[len, -4.5], [0, -1.6], [len, 9]] : [[len, 3.5], [0, -1.6], [len, 15]];
-    K.poly(cone, lampX, lampY, 'ACC', { alpha: (far ? 0.13 : 0.16) * a });
-    K.poly(cone, lampX, lampY, 'ACC2', { mode: 2, lw: 1.1, alpha: (far ? 0.5 : 0.42) * a });
-    K.circle(lampX - 1.5, lampY, 3.6, 'ACC', 0.22 * a);
-  }
-
-  /* 小电动车，车头向右：后体轮廓一笔连到踏板，只描边不填充，免得糊成一团墨 */
-  const spin = (E.road / (Math.PI * 2 * ROAD.wr)) * Math.PI * 2;
-  const bx = Math.cos(spin) * (ROAD.wr - 1.2), by = Math.sin(spin) * (ROAD.wr - 1.2);
-  [sx - 11, sx + 12].forEach((hx) => {
-    K.arc(hx, wy, ROAD.wr, 0, 360, 'INK', 2, a);
-    K.line(hx - bx, wy - by, hx + bx, wy + by, 'DIM', 1.1, 0.85 * a);
-    K.circle(hx, wy, 1.1, 'INK', a);
-  });
-  K.path([
-    { op: 'M', x: sx - 17, y: wy - 2.5 },
-    { op: 'L', x: sx - 17, y: wy - 9.5 },
-    { op: 'Q', cpx: sx - 16, cpy: wy - 12.5, x: sx - 9, y: wy - 11.5 },
-    { op: 'L', x: sx - 8, y: wy - 2.5 },
-    { op: 'L', x: sx + 8, y: wy - 2.5 }
-  ], 'INK', { lw: 2.2, alpha: a });
-  K.line(sx + 8, wy - 2.5, sx + 12.5, wy - 13, 'INK', 2.2, a);
-  K.line(sx + 9.5, wy - 14, sx + 15.5, wy - 13, 'INK', 2.2, a);
-  K.circle(lampX - 2.5, lampY, 2.2, 'INK', a);
 }
 
 /* 弹窗最小中性占位框架（新主题请完全重写外框和排版，切勿照搬 EVA 样式） */
