@@ -39,6 +39,8 @@ const T = {   /* 时长令牌（spec/01 第二节） */
 /* 挡位名称：下标 = R.GEAR_ID，与整车 App 的骑行模式一致
    0=P/H（由 E.hill 区分）/ 1=A 助力 / 2=Eco 经济 / 3=Coast 滑行 / 4=Furious 激烈 / 5-6=X1 X2 自定义 */
 const GEAR_NAME = [null, 'ASSIST', 'ECO', 'COAST', 'FURIOUS', 'CUSTOM 1', 'CUSTOM 2'];
+/* 挡位字母沿用工具链表，但 id3 该模式真名是 Coast ⇒ 大字母用 C 而不是固件表里的 D */
+const GEAR_LETTER = GEARS.map(g => g === 'D' ? 'C' : g);
 
 const THEME = {
   title: 'Ranger', slug: 'ranger',
@@ -293,10 +295,10 @@ const THEME = {
       K.text('F4', L.gx, L.gy, 'R', 'HOT', 2);
     } else if (E.shift.running) {
       const k = E.shift.k, dir = E.gTo > E.gFrom ? 1 : -1;
-      K.text('F4', L.gx, L.gy - dir * gh * k, GEARS[E.gFrom | 0], 'DIM', 2);
-      K.text('F4', L.gx, L.gy + dir * gh * (1 - k), GEARS[E.gTo | 0], gcol, 2);
+      K.text('F4', L.gx, L.gy - dir * gh * k, GEAR_LETTER[E.gFrom | 0], 'DIM', 2);
+      K.text('F4', L.gx, L.gy + dir * gh * (1 - k), GEAR_LETTER[E.gTo | 0], gcol, 2);
     } else {
-      K.text('F4', L.gx, L.gy, R.GEAR_ID ? GEARS[R.GEAR_ID | 0] : parkGearText, R.GEAR_ID ? gcol : parkGearCol, 2);
+      K.text('F4', L.gx, L.gy, R.GEAR_ID ? GEAR_LETTER[R.GEAR_ID | 0] : parkGearText, R.GEAR_ID ? gcol : parkGearCol, 2);
     }
     K.unclip();
     const gName = GEAR_NAME[R.GEAR_ID | 0];
