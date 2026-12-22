@@ -221,9 +221,10 @@ const THEME = {
 
   /* --------------------------------------------------------------- COCKPIT */
   cockpit(K, R, E, V) {
+    /* gx = 功率条右端，挡位与实时功率数值同列右对齐 */
     const L = V === 0
-      ? { spx: 427, spy: 200, gx: 700, gy: 242, barX: 277, barY: 388, barW: 300 }
-      : { spx: 285, spy: 210, gx: 700, gy: 185, barX: 60, barY: 308, barW: 470 };
+      ? { spx: 427, spy: 200, gx: 577, gy: 329, barX: 277, barY: 388, barW: 300 }
+      : { spx: 285, spy: 210, gx: 530, gy: 185, barX: 60, barY: 308, barW: 470 };
     const n = E.nitro;
     const tpRow = (i) => 400 + i * 24;   /* 胎压行；右侧实时功率与 R 行同一水平线 */
     const parkDim = 1 - 0.35 * E.park;   /* 驻车仅轻柔收束氛围，不强制弹中央黑框 */
@@ -284,25 +285,26 @@ const THEME = {
       K.text('F1', L.spx, L.spy - 92, 'HILL HOLD', 'ACC2', 1);
     }
 
-    /* 挡位滚轮（未就绪时按 E.hill 区分 P / H；倒车按 IND_REVERSE 显 R） */
-    const gh = 56;   /* 滚动窗口高度，随 F4 字高收小；无外框 */
+    /* 挡位滚轮（未就绪时按 E.hill 区分 P / H；倒车按 IND_REVERSE 显 R）
+       gx 右对齐功率条右端与实时功率数字；gw 窗口收小，避免滚动残影压到下方名称 */
+    const gh = 56, gw = 50;
     K.xreset();
-    K.clip(L.gy, gh, 1, 'CLEAR');
+    K.clip(L.gy, gw, 1, 'CLEAR');
     const gcol = (isRev || R.GEAR_ID >= 5) ? 'HOT' : 'ACC';
     const parkGearText = E.hill ? 'H' : 'P';
     const parkGearCol = E.hill ? 'ACC2' : 'INK';
     if (isRev) {
-      K.text('F4', L.gx, L.gy, 'R', 'HOT', 1);
+      K.text('F4', L.gx, L.gy, 'R', 'HOT', 2);
     } else if (E.shift.running) {
       const k = E.shift.k, dir = E.gTo > E.gFrom ? 1 : -1;
-      K.text('F4', L.gx, L.gy - dir * gh * k, GEARS[E.gFrom | 0], 'DIM', 1);
-      K.text('F4', L.gx, L.gy + dir * gh * (1 - k), GEARS[E.gTo | 0], gcol, 1);
+      K.text('F4', L.gx, L.gy - dir * gh * k, GEARS[E.gFrom | 0], 'DIM', 2);
+      K.text('F4', L.gx, L.gy + dir * gh * (1 - k), GEARS[E.gTo | 0], gcol, 2);
     } else {
-      K.text('F4', L.gx, L.gy, R.GEAR_ID ? GEARS[R.GEAR_ID | 0] : parkGearText, R.GEAR_ID ? gcol : parkGearCol, 1);
+      K.text('F4', L.gx, L.gy, R.GEAR_ID ? GEARS[R.GEAR_ID | 0] : parkGearText, R.GEAR_ID ? gcol : parkGearCol, 2);
     }
     K.unclip();
     const gName = GEAR_NAME[R.GEAR_ID | 0];
-    K.text('F0', L.gx, L.gy + gh / 2 + 2, isRev ? 'REVERSE' : (gName || (E.hill ? 'HOLD' : 'PARK')), isRev ? 'HOT' : (E.hill && !R.GEAR_ID ? 'ACC2' : 'DIM'), 1);
+    K.text('F0', L.gx, L.gy + gh / 2 + 6, isRev ? 'REVERSE' : (gName || (E.hill ? 'HOLD' : 'PARK')), isRev ? 'HOT' : (E.hill && !R.GEAR_ID ? 'ACC2' : 'DIM'), 2);
 
     /* 底栏数据示例（仅占位：里程；按本 IP 构图自由设计，切勿无故硬塞 K.scope 示波器） */
     K.xreset();
@@ -316,8 +318,6 @@ const THEME = {
       const c = up ? 'ACC' : 'DIM';
       K.rect(x - 3, 40, 6, 395, c, 0.9);
       K.rect(up ? x - 140 : x, 40, 140, 395, c, 0.08);
-      K.text('F0', 427, 392, up ? 'POWER ONLINE' : 'POWER LOCK', c, 1);
-      K.fmt('F3', 427, 414, FMT.SYNC_PCT, (up ? k : 1 - k) * 100, 'INK', 1);
     }
 
     /* L4 高潮示例（局部强爆发占位：保留主仪表 + 上下高能光晕 + 4Hz 脉冲；
