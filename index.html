@@ -51,10 +51,10 @@ const THEME = {
     F1: { family: 'Bahnschrift', px: 16, weight: 600, condense: 0.92 },
     F2: { family: 'Microsoft YaHei', px: 15, weight: 700 },
     F3: { family: 'Bahnschrift', px: 26, weight: 700, condense: 0.9 },
-    F4: { family: 'Bahnschrift', px: 46, weight: 700, condense: 0.86, scanline: true },
+    F4: { family: 'Bahnschrift', px: 42, weight: 700, condense: 0.86, scanline: true },
     F5: { family: 'Bahnschrift', px: 78, weight: 700, condense: 0.84, scanline: true },
     F6: { family: 'Bahnschrift', px: 150, weight: 700, condense: 0.8, scanline: true },
-    F7: { family: 'Microsoft YaHei', px: 22, weight: 700 }
+    F7: { family: 'Microsoft YaHei', px: 26, weight: 700 }
   },
 
   palettes: {   /* 角色令牌（spec/01 第七节）；同色不同透明度尽量用指令的 alpha 参数 */
@@ -255,15 +255,15 @@ const THEME = {
     K.fmt('F3', L.barX + L.barW, tpRow(1), FMT.KW_NUM, R.POWER_W, n > 0.2 ? 'N_FX' : 'INK', 2);
     K.text('F0', L.barX + L.barW + 6, tpRow(1) + 4, 'kW', 'DIM', 0);   /* +4：kW 与 F3 数字同基线 */
 
-    /* 左翼电量（开机充电时高亮提示，且不遮挡底部菜单） */
-    const lx = V === 0 ? 44 : 600, ly = V === 0 ? 130 : 310;
+    /* 右翼电量：lx 是右边界锚点，与里程数字同列；开机充电时高亮提示 */
+    const lx = 820, ly = 140;
     const chgBreath = E.chg > 0.01 ? (0.65 + 0.35 * Math.sin(R.CHARGE_TIME * 3.0)) : 1;
     K.xform(0, 0, lerp(parkDim, 1, E.chg));
-    K.text('F0', lx, ly - 30, E.chg > 0.5 ? (R.CHARGE_FULL >= 0.5 ? 'CHARGE FULL' : 'CHARGING') : 'BATTERY', E.chg > 0.5 ? 'REGEN' : 'DIM', 0);
-    K.fmt('F4', lx + 92, ly, FMT.INT, R.BAT_PCT, E.chg > 0.5 ? 'REGEN' : 'INK', 2);
-    K.text('F1', lx + 96, ly + 8, '%', 'DIM', 0);
-    this.batBar(K, lx, ly + 30, 120, 10, 10, R.BAT_PCT);
-    K.fmt('F3', lx + 120, ly + 58, FMT.KM, R.RANGE_KM, 'INK', 2);
+    K.text('F0', lx, ly - 26, E.chg > 0.5 ? (R.CHARGE_FULL >= 0.5 ? 'CHARGE FULL' : 'CHARGING') : 'BATTERY', E.chg > 0.5 ? 'REGEN' : 'DIM', 2);
+    K.fmt('F4', lx - 13, ly, FMT.INT, R.BAT_PCT, E.chg > 0.5 ? 'REGEN' : 'INK', 2);
+    K.text('F1', lx, ly + 7, '%', 'DIM', 2);
+    this.batBar(K, lx - 92, ly + 26, 92, 8, 8, R.BAT_PCT);
+    K.fmt('F3', lx, ly + 52, FMT.KM, R.RANGE_KM, 'INK', 2);
 
     /* 开机充电提示条（仅 R.CHARGING ≥ 0.5 且未进 PROG_CHARGE 时在驾驶舱内显示，菜单与滚轮保持可操作） */
     const isRev = R.IND_REVERSE >= 0.5;
@@ -287,7 +287,7 @@ const THEME = {
 
     /* 挡位滚轮（未就绪时按 E.hill 区分 P / H；倒车按 IND_REVERSE 显 R）
        gx 右对齐功率条右端与实时功率数字；gw 窗口收小，避免滚动残影压到下方名称 */
-    const gh = 56, gw = 50;
+    const gh = 50, gw = 44;
     K.xreset();
     K.clip(L.gy, gw, 1, 'CLEAR');
     const gcol = (isRev || R.GEAR_ID >= 5) ? 'HOT' : 'ACC';
@@ -304,7 +304,7 @@ const THEME = {
     }
     K.unclip();
     const gName = GEAR_NAME[R.GEAR_ID | 0];
-    K.text('F0', L.gx, L.gy + gh / 2 + 6, isRev ? 'REVERSE' : (gName || (E.hill ? 'HOLD' : 'PARK')), isRev ? 'HOT' : (E.hill && !R.GEAR_ID ? 'ACC2' : 'DIM'), 2);
+    K.text('F0', L.gx, L.gy + gh / 2 + 7, isRev ? 'REVERSE' : (gName || (E.hill ? 'HOLD' : 'PARK')), isRev ? 'HOT' : (E.hill && !R.GEAR_ID ? 'ACC2' : 'DIM'), 2);
 
     /* 底栏数据示例（仅占位：里程；按本 IP 构图自由设计，切勿无故硬塞 K.scope 示波器） */
     K.xreset();
@@ -388,13 +388,13 @@ const THEME = {
     const items = ['讯息', '导航', '功率', '音乐', '行程', '设置'];
     const cx = 104, mk = eo4(E.menu);
     K.xform(0, 0, mk * E.menuAlpha);
-    K.text('F7', cx, 230, items[E.menuLabel | 0], 'INK', 1);
+    K.text('F7', cx, 228, items[E.menuLabel | 0], 'INK', 1);
     K.xform(0, 0, mk);
     items.forEach((_, i) => {
-      const x = cx + (i - 2.5) * 14;
-      K.circle(x, 256.5, 1.5, 'DIM', 0.6 * clamp(Math.abs(i - E.cur)));
+      const x = cx + (i - 2.5) * 16;
+      K.circle(x, 258, 2, 'DIM', 0.6 * clamp(Math.abs(i - E.cur)));
     });
-    K.rect(cx + (E.cur - 2.5) * 14 - 6, 255, 12, 3, 'ACC', 1);
+    K.rect(cx + (E.cur - 2.5) * 16 - 7, 256.5, 14, 3, 'ACC', 1);
     K.xreset();
   },
 
