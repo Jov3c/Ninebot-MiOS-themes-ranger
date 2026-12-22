@@ -439,7 +439,6 @@ const THEME = {
         const lvCol = lv >= 2 ? 'HOT' : lv >= 1 ? 'ACC2' : 'ACC';
         const isSel = i === sel;
         K.rect(152, y, 224, 38, isSel ? 'BG2' : 'BG', isSel ? 0.96 : 0.45);
-        K.rect(152, y, 4, 38, lvCol, isSel ? 1 : 0.6);
         if (isSel) K.stroke(152, y, 224, 38, lvCol, 1.5, 0.95);
         K.dyn(DYN.MSG_TITLE, 166, y + 19, 16, isSel ? 'INK' : 'DIM', 0, { idx: i, maxW: 200, heavy: isSel });
       }
