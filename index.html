@@ -115,7 +115,7 @@ const THEME = {
     const gEdge = S.edge('gear', R.GEAR_ID);
     const shiftNow = gEdge && ready && gOld >= 1;
     if (shiftNow) { S.set('gFrom', gOld); S.set('gTo', R.GEAR_ID); }
-    /* 一次换挡共用同一个 ONESHOT：前 0.6s 滚字，整段 1.5s 供居中弹窗淡入淡出（不再另占状态槽） */
+    /* 一次换挡共用同一个 ONESHOT：前 0.6s 滚字，整段 1.5s 供居中弹窗淡入淡出（不另占状态槽） */
     const shift = S.oneshot('shift', T.GPOP, shiftNow);
 
     /* 驻车氛围 / 开机充电 / 回收 / 氮气：可逆切换 */
@@ -313,7 +313,7 @@ const THEME = {
     }
     K.unclip();
     const gInfo = GEAR_INFO[R.GEAR_ID | 0];
-    K.text('F0', L.gx, L.gy + gh / 2 + 2, isRev ? 'REVERSE' : (gInfo ? gInfo.n : (E.hill ? 'HOLD' : 'PARK')), isRev ? 'HOT' : (E.hill && !R.GEAR_ID ? 'ACC2' : 'DIM'), 1);
+    K.text('F0', L.gx, L.gy + gh / 2 + 2, isRev ? 'REVERSE' : ((gInfo && gInfo.n) || (E.hill ? 'HOLD' : 'PARK')), isRev ? 'HOT' : (E.hill && !R.GEAR_ID ? 'ACC2' : 'DIM'), 1);
 
     /* L3 换挡弹窗：屏幕居中的挡位卡，一次性 1.5s，淡入 0.18s / 淡出 0.3s，主色随挡位（A 默认色、Eco 绿、Coast 蓝、Furious 红） */
     const gp = E.shift.el;
@@ -325,11 +325,10 @@ const THEME = {
         K.xform(0, lerp(12, 0, eo4(gp / 0.18)), Math.min(eo4(gp / 0.18), eo4((T.GPOP - gp) / 0.3)));
         K.rrect(x0, y0, cw, ch, 10, 'BG2', 0.97);
         K.stroke(x0, y0, cw, ch, 'LINE', 1, 1, 10);
-        K.rect(x0 + 1, y0 + 12, 3, ch - 24, info.c, 1);
-        K.text('F4', x0 + 62, 243, GEARS[E.gTo | 0], info.c, 1);   /* +3：Bahnschrift 大写略偏上，与右侧文字块同中心 */
-        K.rect(x0 + 126, 200, 1, 80, 'LINE', 1);
-        K.text('F3', x0 + 142, 228, info.n, info.c, 0);
-        K.text('F0', x0 + 142, 258, info.d, 'DIM', 0);
+        K.text('F4', x0 + 46, 243, GEARS[E.gTo | 0], info.c, 1);   /* +3：Bahnschrift 大写略偏上，与右侧文字块同中心 */
+        K.rect(x0 + 110, 200, 1, 80, 'LINE', 1);
+        K.text('F3', x0 + 126, 228, info.n, info.c, 0);
+        K.text('F0', x0 + 126, 258, info.d, 'DIM', 0);
         K.xreset();
       }
     }
@@ -541,10 +540,7 @@ const THEME = {
         const y = 108 + c * 64;
         const active = c === cat;
         K.rect(86, y, 160, 52, active ? 'BG2' : 'BG', active ? 0.98 : 0.4);
-        if (active) {
-          K.rect(86, y, 4, 52, focus ? 'DIM' : 'ACC', 1);
-          K.stroke(86, y, 160, 52, focus ? 'LINE' : 'ACC', focus ? 1 : 1.8, 0.95);
-        }
+        if (active) K.stroke(86, y, 160, 52, focus ? 'LINE' : 'ACC', focus ? 1 : 1.8, 0.95);
         K.dyn(DYN.SET_CAT_TITLE, 104, y + 26, 17, active ? (focus ? 'INK' : 'ACC') : 'DIM', 0, { idx: c, maxW: 132, heavy: active });
       }
       K.rect(258, 106, 1, 298, 'LINE', 0.5);
