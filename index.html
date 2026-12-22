@@ -56,10 +56,12 @@ const THEME = {
   palettes: {   /* 角色令牌（spec/01 第七节）；同色不同透明度尽量用指令的 alpha 参数 */
     C1: { name: '纸墨', BG: '#FAF9F5', BG2: '#F2F0E9', LINE: '#DAD6C9', INK: '#141413', DIM: '#7A776E', GHOST: '#14141314',
           ACC: '#141413', ACC2: '#2F2D28', HOT: '#141413', REGEN: '#4F4C44', N_BG: '#141413', N_FX: '#FAF9F5',
-          TURN: '#FF5F1F', REGEN_BAR: '#D7FF64', PASS: '#2E7D32', TP_WARN: '#800020', CLEAR: '#00000000' },
+          TURN: '#FF5F1F', REGEN_BAR: '#D7FF64', PASS: '#2E7D32', TP_WARN: '#800020', CLEAR: '#00000000',
+          BAT_RED: '#C8372D', BAT_RED_AMB: '#D06D24', BAT_AMB: '#D9A21B', BAT_AMB_GRN: '#849027', BAT_GRN: '#2E7D32' },
     C2: { name: '极光', BG: '#04060c', BG2: '#0c1222', LINE: '#1f2a40', INK: '#eef6ff', DIM: '#7d8ba3', GHOST: '#eef6ff22',
           ACC: '#22d3ff', ACC2: '#9b7bff', HOT: '#ff3d8b', REGEN: '#4dffb0', N_BG: '#12052e', N_FX: '#b45bff',
-          TURN: '#FF5F1F', REGEN_BAR: '#D7FF64', PASS: '#5CFF7A', TP_WARN: '#D46A82', CLEAR: '#00000000' }
+          TURN: '#FF5F1F', REGEN_BAR: '#D7FF64', PASS: '#5CFF7A', TP_WARN: '#D46A82', CLEAR: '#00000000',
+          BAT_RED: '#FF5C52', BAT_RED_AMB: '#FF8F4E', BAT_AMB: '#FFC24B', BAT_AMB_GRN: '#AFE062', BAT_GRN: '#5CFF7A' }
   },
 
   sprites: {   /* ≤64 张，全部是 A8 单色遮罩，绘制时染色 */
@@ -200,6 +202,19 @@ const THEME = {
     }
   },
 
+  /* 电量格子：空槽中性底色，点亮部分自左向右红→黄→绿（≤20% 红、20–60% 黄、>60% 绿） */
+  batBar(K, x, y, w, h, n, pct) {
+    const gap = 4, sw = (w - gap * (n - 1)) / n;   // 段间距与 SEG_BAR 内部一致
+    const lit = Math.trunc(pct / 100 * n + 0.35);
+    const band = (p) => p <= 20 ? 'BAT_RED' : p <= 60 ? 'BAT_AMB' : 'BAT_GRN';
+    K.seg(x, y, w, h, n, 0, { on: 'ACC2', offA: 0.15 });
+    for (let i = 0; i < lit; i++) {
+      const cur = band((i + 0.5) / n * 100), prev = i ? band((i - 0.5) / n * 100) : cur;
+      const joint = cur === 'BAT_AMB' ? 'BAT_RED_AMB' : 'BAT_AMB_GRN';
+      K.rect(x + i * (sw + gap), y, sw, h, cur === prev ? cur : joint, 1);
+    }
+  },
+
   /* --------------------------------------------------------------- COCKPIT */
   cockpit(K, R, E, V) {
     const L = V === 0
@@ -241,8 +256,7 @@ const THEME = {
     K.text('F0', lx, ly - 30, E.chg > 0.5 ? (R.CHARGE_FULL >= 0.5 ? 'CHARGE FULL' : 'CHARGING') : 'BATTERY', E.chg > 0.5 ? 'REGEN' : 'DIM', 0);
     K.fmt('F4', lx + 92, ly, FMT.INT, R.BAT_PCT, E.chg > 0.5 ? 'REGEN' : 'INK', 2);
     K.text('F1', lx + 96, ly + 8, '%', 'DIM', 0);
-    K.seg(lx, ly + 30, 120, 10, 10, R.BAT_PCT / 100, { on: E.chg > 0.5 ? 'REGEN' : 'ACC2', offA: 0.15 });
-    K.text('F0', lx, ly + 58, 'RANGE', 'DIM', 0);
+    this.batBar(K, lx, ly + 30, 120, 10, 10, R.BAT_PCT);
     K.fmt('F3', lx + 120, ly + 58, FMT.KM, R.RANGE_KM, 'INK', 2);
 
     /* 开机充电提示条（仅 R.CHARGING ≥ 0.5 且未进 PROG_CHARGE 时在驾驶舱内显示，菜单与滚轮保持可操作） */
