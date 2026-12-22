@@ -561,6 +561,7 @@ const THEME = {
    * 待机充电独占页占位（仅 standby_charging=1 时进入，对应固件 PROG_CHARGE (8)）。
    * 拥有独立 32 个状态槽 SC（不覆盖驾驶舱 S）；做新主题时请按本 IP 风格重写。 */
   popup(K, R) {
+    if (R.POPUP_SRC === 2 && R.POPUP_ID === 200) return;   /* 倒车「系统提示 / 请正向拧油门倒车」不显示 */
     const y = Math.round(40 - 145 * (1 - eo4(R.POPUP_MIX)));
     const accent = R.POPUP_SRC === 6 ? 'REGEN' : R.POPUP_LEVEL >= 2 ? 'HOT' : 'ACC';
     /* v1.6.2+ 通话阶段：1=响铃画「姓名 (号码)」，2=通话中再加 MM:SS；接听/挂断按键归固件 */
