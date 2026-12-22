@@ -248,7 +248,7 @@ const THEME = {
     K.seg(L.barX, L.barY, L.barW, 10, 24, pw, { on: n > 0.2 ? 'N_FX' : 'ACC', grad: 'HOT', offA: 0.12, slant: 6 });
     K.seg(L.barX, L.barY + 14, L.barW * clamp(-R.POWER_W / 1500), 4, 1, 1, { on: 'REGEN_BAR' });
     K.fmt('F3', L.barX + L.barW, tpRow(1), FMT.KW_NUM, R.POWER_W, n > 0.2 ? 'N_FX' : 'INK', 2);
-    K.text('F0', L.barX + L.barW + 6, tpRow(1) + 8, 'kW', 'DIM', 0);
+    K.text('F0', L.barX + L.barW + 6, tpRow(1) + 4, 'kW', 'DIM', 0);   /* +4：kW 与 F3 数字同基线 */
 
     /* 左翼电量（开机充电时高亮提示，且不遮挡底部菜单） */
     const lx = V === 0 ? 44 : 600, ly = V === 0 ? 130 : 310;
