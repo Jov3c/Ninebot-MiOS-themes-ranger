@@ -96,9 +96,9 @@ const THEME = {
     /* 坡道驻车 H 档：复用 r32（常态/旧固件为 232，仅 H 档时为 1.0；必须用 == 1 判断，严禁 >= 0.5） */
     const hill = Math.abs(R.HILL_HOLD_TAG - 1) < 0.01;
 
-    /* 解锁 / 驻车转场：READY 边沿 → ONESHOT */
+    /* 解锁转场：READY 上升沿 → ONESHOT；驻车（下降沿）不动画 */
     const readyEdge = S.edge('ready', R.READY);
-    const unlock = S.oneshot('unlock', T.UNLOCK, readyEdge);
+    const unlock = S.oneshot('unlock', T.UNLOCK, readyEdge && R.READY >= 0.5);
 
     /* 换挡：就绪且旧挡 ≥1 时的挡位边沿 → 记录起止挡 + ONESHOT */
     const gOld = S.prev('gear');
@@ -144,7 +144,7 @@ const THEME = {
     const tr = S.follow('tr', R.TURN_R, 0.001, 0.3);
     const hz = S.follow('hz', R.HAZARD, 0.001, 0.3);
 
-    return { ready, hill, unlock, unlockDir: R.READY, shift, gFrom: S.var('gFrom'), gTo: S.var('gTo'), park, chg, regen, nitro, slam, run, nclk, ret, cur, menuLabel, menuAlpha, menu, turnPh, tl, tr, hz };
+    return { ready, hill, unlock, shift, gFrom: S.var('gFrom'), gTo: S.var('gTo'), park, chg, regen, nitro, slam, run, nclk, ret, cur, menuLabel, menuAlpha, menu, turnPh, tl, tr, hz };
   },
 
   /* 待机充电独立引擎（仅 standby_charging=1 进入 PROG_CHARGE 时执行，独立 32 状态槽） */
@@ -311,13 +311,12 @@ const THEME = {
     K.fmt('F1', 820, 462, FMT.ODO8_NUM, R.ODO_KM, 'INK', 2);
     K.text('F0', 824, 464, 'km', 'DIM', 0);
 
-    /* L3 转场：解锁 / 驻车扫屏（ONESHOT） */
+    /* L3 转场：解锁扫屏（ONESHOT）；驻车方向不动画 */
     if (E.unlock.running) {
-      const k = eo2(E.unlock.el / 0.86), up = E.unlockDir >= 0.5;
-      const x = up ? lerp(-80, 934, k) : lerp(934, -80, k);
-      const c = up ? 'ACC' : 'DIM';
-      K.rect(x - 3, 40, 6, 395, c, 0.9);
-      K.rect(up ? x - 140 : x, 40, 140, 395, c, 0.08);
+      const k = eo2(E.unlock.el / 0.86);
+      const x = lerp(-80, 934, k);
+      K.rect(x - 3, 40, 6, 395, 'ACC', 0.9);
+      K.rect(x - 140, 40, 140, 395, 'ACC', 0.08);
     }
 
     /* L4 高潮示例（局部强爆发占位：保留主仪表 + 上下高能光晕 + 4Hz 脉冲；
