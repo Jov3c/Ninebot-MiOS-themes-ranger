@@ -255,8 +255,8 @@ const THEME = {
     K.fmt('F3', L.barX + L.barW, tpRow(1), FMT.KW_NUM, R.POWER_W, n > 0.2 ? 'N_FX' : 'INK', 2);
     K.text('F0', L.barX + L.barW + 6, tpRow(1) + 4, 'kW', 'DIM', 0);   /* +4：kW 与 F3 数字同基线 */
 
-    /* 右翼电量：lx 是右边界锚点，与里程数字同列；开机充电时高亮提示 */
-    const lx = 820, ly = 140;
+    /* 左翼电量：lx 是右边界锚点，与胎压数值同列；开机充电时高亮提示 */
+    const lx = 164, ly = 309;
     const chgBreath = E.chg > 0.01 ? (0.65 + 0.35 * Math.sin(R.CHARGE_TIME * 3.0)) : 1;
     K.xform(0, 0, lerp(parkDim, 1, E.chg));
     K.text('F0', lx, ly - 26, E.chg > 0.5 ? (R.CHARGE_FULL >= 0.5 ? 'CHARGE FULL' : 'CHARGING') : 'BATTERY', E.chg > 0.5 ? 'REGEN' : 'DIM', 2);
@@ -386,15 +386,14 @@ const THEME = {
   leftMenu(K, R, E, V) {
     if (E.menu < 0.01) return;
     const items = ['讯息', '导航', '功率', '音乐', '行程', '设置'];
-    const cx = 104, mk = eo4(E.menu);
+    const dx = 48, cx = 92, cy = 153, mk = eo4(E.menu);   /* 点列竖向，居中于文字中线 */
     K.xform(0, 0, mk * E.menuAlpha);
-    K.text('F7', cx, 228, items[E.menuLabel | 0], 'INK', 1);
+    K.text('F7', cx, cy - 5, items[E.menuLabel | 0], 'INK', 1);   /* 中文字墨迹偏低，上移对齐点列中线 */
     K.xform(0, 0, mk);
     items.forEach((_, i) => {
-      const x = cx + (i - 2.5) * 16;
-      K.circle(x, 258, 2, 'DIM', 0.6 * clamp(Math.abs(i - E.cur)));
+      K.circle(dx, cy + (i - 2.5) * 16, 2, 'DIM', 0.6 * clamp(Math.abs(i - E.cur)));
     });
-    K.rect(cx + (E.cur - 2.5) * 16 - 7, 256.5, 14, 3, 'ACC', 1);
+    K.rect(dx - 7, cy + (E.cur - 2.5) * 16 - 1.5, 14, 3, 'ACC', 1);
     K.xreset();
   },
 
