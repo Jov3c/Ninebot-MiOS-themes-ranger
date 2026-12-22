@@ -582,15 +582,16 @@ const THEME = {
     const call = R.CALL_STATE >= 0.5;
     const inCall = R.CALL_STATE >= 1.5;
     const two = call ? inCall : R.POPUP_LINES > 1;
-    K.rect(144, y, 566, two ? 96 : 74, 'BG', 0.98);
-    K.rect(144, y, 5, two ? 96 : 74, accent);
-    K.dyn(DYN.POPUP_TITLE, 166, y + 21, 19, accent, 0, {heavy:true, maxW:520});
+    const ph = two ? 96 : 74;
+    K.rrect(144, y, 566, ph, 10, 'BG', 0.98);
+    K.stroke(144, y, 566, ph, 'LINE', 1, 0.9, 10);
+    K.dyn(DYN.POPUP_TITLE, 427, y + 21, 19, accent, 1, {heavy:true, maxW:520});
     if (call) {
-      K.dyn(DYN.POPUP_BODY, 166, y + 51, 16, 'INK', 0, {subIdx:1, maxW:520});
-      if (inCall) K.dyn(DYN.POPUP_BODY, 166, y + 76, 22, 'ACC2', 0, {subIdx:2, heavy:true});
+      K.dyn(DYN.POPUP_BODY, 427, y + 51, 16, 'INK', 1, {subIdx:1, maxW:520});
+      if (inCall) K.dyn(DYN.POPUP_BODY, 427, y + 76, 22, 'ACC2', 1, {subIdx:2, heavy:true});
     } else {
-      K.dyn(DYN.POPUP_LINE1, 166, y + 51, 16, 'INK', 0, {maxW:520});
-      if (two) K.dyn(DYN.POPUP_LINE2, 166, y + 75, 16, 'INK', 0, {maxW:520});
+      K.dyn(DYN.POPUP_LINE1, 427, y + 51, 16, 'INK', 1, {maxW:520});
+      if (two) K.dyn(DYN.POPUP_LINE2, 427, y + 75, 16, 'INK', 1, {maxW:520});
     }
   },
 
