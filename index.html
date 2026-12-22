@@ -218,7 +218,7 @@ const THEME = {
   /* --------------------------------------------------------------- COCKPIT */
   cockpit(K, R, E, V) {
     const L = V === 0
-      ? { spx: 427, spy: 200, gx: 700, gy: 150, barX: 277, barY: 388, barW: 300 }
+      ? { spx: 427, spy: 200, gx: 700, gy: 242, barX: 277, barY: 388, barW: 300 }
       : { spx: 285, spy: 210, gx: 700, gy: 185, barX: 60, barY: 308, barW: 470 };
     const n = E.nitro;
     const tpRow = (i) => 400 + i * 24;   /* 胎压行；右侧实时功率与 R 行同一水平线 */
@@ -280,26 +280,24 @@ const THEME = {
       K.text('F1', L.spx, L.spy - 92, 'HILL HOLD', 'ACC2', 1);
     }
 
-    /* 挡位滚轮（L3 换挡仅演示原地滚动 + 边框微闪，不强制弹悬浮横幅卡；未就绪时按 E.hill 区分 P / H；倒车按 IND_REVERSE 显 R） */
-    const gh = 84;
+    /* 挡位滚轮（L3 换挡仅演示原地滚动，不强制弹悬浮横幅卡；未就绪时按 E.hill 区分 P / H；倒车按 IND_REVERSE 显 R） */
+    const gh = 56;   /* 滚动窗口高度，随 F4 字高收小；无外框 */
     K.xreset();
     K.clip(L.gy, gh, 1, 'CLEAR');
     const gcol = (isRev || R.GEAR_ID >= 5) ? 'HOT' : 'ACC';
     const parkGearText = E.hill ? 'H' : 'P';
     const parkGearCol = E.hill ? 'ACC2' : 'INK';
     if (isRev) {
-      K.text('F5', L.gx, L.gy, 'R', 'HOT', 1);
+      K.text('F4', L.gx, L.gy, 'R', 'HOT', 1);
     } else if (E.shift.running) {
       const k = E.shift.k, dir = E.gTo > E.gFrom ? 1 : -1;
-      K.text('F5', L.gx, L.gy - dir * gh * k, GEARS[E.gFrom | 0], 'DIM', 1);
-      K.text('F5', L.gx, L.gy + dir * gh * (1 - k), GEARS[E.gTo | 0], gcol, 1);
+      K.text('F4', L.gx, L.gy - dir * gh * k, GEARS[E.gFrom | 0], 'DIM', 1);
+      K.text('F4', L.gx, L.gy + dir * gh * (1 - k), GEARS[E.gTo | 0], gcol, 1);
     } else {
-      K.text('F5', L.gx, L.gy, R.GEAR_ID ? GEARS[R.GEAR_ID | 0] : parkGearText, R.GEAR_ID ? gcol : parkGearCol, 1);
+      K.text('F4', L.gx, L.gy, R.GEAR_ID ? GEARS[R.GEAR_ID | 0] : parkGearText, R.GEAR_ID ? gcol : parkGearCol, 1);
     }
     K.unclip();
-    const sPulse = E.shift.running ? (1 - E.shift.k) : 0;
-    K.stroke(L.gx - 52, L.gy - gh / 2, 104, gh, (isRev || R.GEAR_ID) ? gcol : (E.hill ? 'ACC2' : 'LINE'), 1.5 + 2.5 * sPulse, 0.9);
-    K.text('F0', L.gx, L.gy + gh / 2 + 14, isRev ? 'REVERSE' : (R.GEAR_ID ? ['PARK', 'ASSIST', 'ECO', 'DRIVE', 'SPORT', 'FULL', 'FULL+'][R.GEAR_ID | 0] : (E.hill ? 'HOLD' : 'PARK')), isRev ? 'HOT' : (E.hill && !R.GEAR_ID ? 'ACC2' : 'DIM'), 1);
+    K.text('F0', L.gx, L.gy + gh / 2 + 2, isRev ? 'REVERSE' : (R.GEAR_ID ? ['PARK', 'ASSIST', 'ECO', 'DRIVE', 'SPORT', 'FULL', 'FULL+'][R.GEAR_ID | 0] : (E.hill ? 'HOLD' : 'PARK')), isRev ? 'HOT' : (E.hill && !R.GEAR_ID ? 'ACC2' : 'DIM'), 1);
 
     /* 底栏数据示例（仅占位：里程；按本 IP 构图自由设计，切勿无故硬塞 K.scope 示波器） */
     K.xreset();
