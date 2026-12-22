@@ -710,6 +710,62 @@ NTM.run({
     THEME.cockpit(K, { ...R, F_TP_BAR: 1.6, IND_TP_ERR: 1 }, E, V);
   }
 });
+
+/* ------------------------------------------ 预览辅助：真机 5 寸物理尺寸 */
+/* 屏体 854×480 / 5 英寸对角 ≈ 196 PPI，可视区 110.7 × 62.2 mm。只缩放网页显示尺寸，
+   画布后备区仍是 854×480，不动任何绘制。CSS 像素与毫米的换算跟显示器 PPI、系统和页面缩放有关，
+   所以配一根银行卡校准条（85.6 mm）：把卡按在屏上，拖滑块到橙色条与卡同宽即可。
+   用法：?real=1 开启，?real=1&ppi=110 指定标定，或点播放器里的「5寸 1:1」。 */
+(function realSizePreview() {
+  const W = 854, H = 480, DIAG = 127, CARD = 85.6;
+  const mmW = DIAG * W / Math.hypot(W, H), mmH = DIAG * H / Math.hypot(W, H);
+  const q = new URLSearchParams(location.search);
+  let on = q.has('real') && q.get('real') !== '0';
+  let ppi = Math.round(Math.min(320, Math.max(40, +(q.get('ppi') || 96))));
+  const mk = (tag, style, attrs, ...kids) => {
+    const e = document.createElement(tag);
+    if (style) e.style.cssText = style;
+    for (const k in attrs) e[k] = attrs[k];
+    if (kids.length) e.append(...kids);
+    return e;
+  };
+
+  const build = (stage) => {
+    const css = mk('style');
+    const btn = mk('button', '', { className: 'ntm-btn', type: 'button' });
+    const note = mk('span', 'color:#8a93a0');
+    const bar = mk('i', 'display:block;height:12px;background:#ff5f1f;border-radius:2px');
+    const slider = mk('input', 'width:120px', { type: 'range', min: 60, max: 240, step: 1, value: ppi });
+    const cal = mk('label', 'display:flex;align-items:center;gap:5px;color:#8a93a0', {}, bar, slider);
+    document.head.append(css);
+    stage.after(mk('div', '', { className: 'ntm-row' }, btn, note, cal));
+
+    const px = (mm) => +(mm / 25.4 * ppi).toFixed(1);
+    const draw = () => {
+      btn.textContent = on ? '5寸 1:1 已开' : '5寸 1:1';
+      btn.classList.toggle('on', on);
+      css.textContent = on ? `#ntm-stage>canvas{width:${px(mmW)}px;height:${px(mmH)}px}` : '';
+      bar.style.width = px(CARD) + 'px';
+      cal.style.display = on ? 'flex' : 'none';
+      note.textContent = on
+        ? `可视区 ${mmW.toFixed(1)} × ${mmH.toFixed(1)} mm · 缩放 ${(px(mmW) / W).toFixed(3)}×`
+        : '854 × 480 原尺寸';
+    };
+    btn.onclick = () => { on = !on; draw(); };
+    slider.oninput = () => { ppi = +slider.value; draw(); };
+    draw();
+  };
+
+  const seen = () => {
+    const stage = document.querySelector('#ntm-stage');
+    if (!stage) return false;
+    build(stage);
+    obs.disconnect();
+    return true;
+  };
+  const obs = new MutationObserver(seen);
+  if (!seen()) obs.observe(document.body, { childList: true, subtree: true });
+})();
 </script>
 </body>
 </html>
