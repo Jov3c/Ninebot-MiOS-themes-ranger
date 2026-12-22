@@ -218,9 +218,10 @@ const THEME = {
   /* --------------------------------------------------------------- COCKPIT */
   cockpit(K, R, E, V) {
     const L = V === 0
-      ? { spx: 427, spy: 200, gx: 700, gy: 150, barX: 227, barY: 312, barW: 400 }
+      ? { spx: 427, spy: 200, gx: 700, gy: 150, barX: 277, barY: 388, barW: 300 }
       : { spx: 285, spy: 210, gx: 700, gy: 185, barX: 60, barY: 308, barW: 470 };
     const n = E.nitro;
+    const tpRow = (i) => 400 + i * 24;   /* 胎压行；右侧实时功率与 R 行同一水平线 */
     const parkDim = 1 - 0.35 * E.park;   /* 驻车仅轻柔收束氛围，不强制弹中央黑框 */
 
     K.clear('BG');
@@ -236,7 +237,7 @@ const THEME = {
     const p4 = n > 0.01 ? pulse(E.nclk * 4) : 0;
     const shake = E.slam.running ? 5 * (1 - E.slam.p) * Math.sin(E.slam.el * 70) : 0;
     K.xform(shake * 0.5, 0, parkDim);
-    const dy = 24;   /* 功率格子与码表读数整体下移，状态横幅仍按 spy 定位 */
+    const dy = 24;   /* 码表数字下移量，状态横幅仍按 spy 定位 */
     if (n > 0.01) {
       const gs = K.spriteSize('GLOW');
       K.sprite('GLOW', L.spx - gs.w / 2, L.spy + 62 + dy - gs.h / 2, 'N_FX', n * (0.45 + 0.55 * p4));
@@ -244,10 +245,10 @@ const THEME = {
     K.fmt('F5', L.spx, L.spy + dy, FMT.INT, R.SPEED, 'INK', 1);
     K.text('F1', L.spx, L.spy + dy + 52, 'KM/H', n > 0.2 ? 'N_FX' : 'DIM', 1);
     const pw = clamp(R.POWER_W / 5000);
-    K.seg(L.barX, L.barY + dy, L.barW, 14, 24, pw, { on: n > 0.2 ? 'N_FX' : 'ACC', grad: 'HOT', offA: 0.12, slant: 6 });
-    K.seg(L.barX, L.barY + dy + 20, L.barW * clamp(-R.POWER_W / 1500), 4, 1, 1, { on: 'REGEN_BAR' });
-    K.fmt('F3', L.barX + L.barW, L.barY + dy + 40, FMT.KW_NUM, R.POWER_W, n > 0.2 ? 'N_FX' : 'INK', 2);
-    K.text('F0', L.barX + L.barW + 6, L.barY + dy + 48, 'kW', 'DIM', 0);
+    K.seg(L.barX, L.barY, L.barW, 10, 24, pw, { on: n > 0.2 ? 'N_FX' : 'ACC', grad: 'HOT', offA: 0.12, slant: 6 });
+    K.seg(L.barX, L.barY + 14, L.barW * clamp(-R.POWER_W / 1500), 4, 1, 1, { on: 'REGEN_BAR' });
+    K.fmt('F3', L.barX + L.barW, tpRow(1), FMT.KW_NUM, R.POWER_W, n > 0.2 ? 'N_FX' : 'INK', 2);
+    K.text('F0', L.barX + L.barW + 6, tpRow(1) + 8, 'kW', 'DIM', 0);
 
     /* 左翼电量（开机充电时高亮提示，且不遮挡底部菜单） */
     const lx = V === 0 ? 44 : 600, ly = V === 0 ? 130 : 310;
@@ -337,7 +338,7 @@ const THEME = {
     const tpWarning = R.IND_TP_ERR >= 0.5;
     const tires = [['F', R.F_TP_BAR, R.F_TP_TEMP], ['R', R.R_TP_BAR, R.R_TP_TEMP]];
     tires.forEach(([label, pressure, temperature], i) => {
-      const y = 400 + i * 24;
+      const y = tpRow(i);
       K.text('F0', 44, y, label, tpWarning ? 'TP_WARN' : 'DIM', 0);
       K.fmt('F1', 112, y, FMT.BAR, pressure, tpWarning ? 'TP_WARN' : 'INK', 2);
       K.fmt('F1', 164, y, FMT.DEGC, temperature, tpWarning ? 'TP_WARN' : 'DIM', 2);
