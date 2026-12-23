@@ -41,6 +41,8 @@ const T = {   /* 时长令牌（spec/01 第二节） */
 const GEAR_NAME = [null, 'ASSIST', 'ECO', 'COAST', 'FURIOUS', 'CUSTOM 1', 'CUSTOM 2'];
 /* 挡位字母沿用工具链表，但 id3 真名 Coast、id4 真名 Furious ⇒ 大字母改 C / F，不用固件表里的 D / S */
 const GEAR_LETTER = GEARS.map(g => g === 'D' ? 'C' : g === 'S' ? 'F' : g);
+/* 滚轮槽位再补一格 H：坡道驻车没有自己的 GEAR_ID（P 与 H 都是 id 0），只能用第 7 槽表示 */
+const GEAR_ROLL = GEAR_LETTER.concat('H');
 
 const THEME = {
   title: 'Ranger', slug: 'ranger',
@@ -98,12 +100,13 @@ const THEME = {
     /* 坡道驻车 H 档：复用 r32（常态/旧固件为 232，仅 H 档时为 1.0；必须用 == 1 判断，严禁 >= 0.5） */
     const hill = Math.abs(R.HILL_HOLD_TAG - 1) < 0.01;
 
-    /* 换挡：就绪且旧挡 ≥1 时的挡位边沿 → 记录起止挡 + ONESHOT */
+    /* 换挡：跟踪的是滚轮槽位（含 P=0 与坡道 H=7），所以进 P、出 P、P↔H 都会滚。
+       不再拿 ready 当门槛——拧到 P 时 READY 已经是 0，等它就把动画整段吃掉了 */
+    const gIdx = R.GEAR_ID ? (R.GEAR_ID | 0) : (hill ? 7 : 0);
     const gOld = S.prev('gear');
-    const gEdge = S.edge('gear', R.GEAR_ID);
-    const shiftNow = gEdge && ready && gOld >= 1;
-    if (shiftNow) { S.set('gFrom', gOld); S.set('gTo', R.GEAR_ID); }
-    const shift = S.oneshot('shift', T.SHIFT, shiftNow);
+    const gEdge = S.edge('gear', gIdx);
+    if (gEdge) { S.set('gFrom', gOld); S.set('gTo', gIdx); }
+    const shift = S.oneshot('shift', T.SHIFT, gEdge);
 
     /* 驻车氛围 / 开机充电 / 回收 / 氮气：可逆切换 */
     const park = S.toggle('park', ready ? 0 : 1, T.PARK);
@@ -308,8 +311,9 @@ const THEME = {
       K.text('F4', L.gx, L.gy, 'R', 'HOT', 2);
     } else if (E.shift.running) {
       const k = E.shift.k, dir = E.gTo > E.gFrom ? 1 : -1;
-      K.text('F4', L.gx, L.gy - dir * gh * k, GEAR_LETTER[E.gFrom | 0], 'DIM', 2);
-      K.text('F4', L.gx, L.gy + dir * gh * (1 - k), GEAR_LETTER[E.gTo | 0], gcol, 2);
+      const toCol = E.gTo === 7 ? 'ACC2' : (E.gTo ? gcol : 'INK');   /* 滚进 P / H 时用它们的静置色 */
+      K.text('F4', L.gx, L.gy - dir * gh * k, GEAR_ROLL[E.gFrom | 0], 'DIM', 2);
+      K.text('F4', L.gx, L.gy + dir * gh * (1 - k), GEAR_ROLL[E.gTo | 0], toCol, 2);
     } else {
       K.text('F4', L.gx, L.gy, R.GEAR_ID ? GEAR_LETTER[R.GEAR_ID | 0] : parkGearText, R.GEAR_ID ? gcol : parkGearCol, 2);
     }
