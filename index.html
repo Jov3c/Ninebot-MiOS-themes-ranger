@@ -241,7 +241,7 @@ const THEME = {
       ? { spx: 427, spy: 200, gx: 577, gy: 315, barX: 277, barY: 374, barW: 300, kwUp: 14 }
       : { spx: 285, spy: 210, gx: 530, gy: 185, barX: 60, barY: 308, barW: 470, kwUp: 0 };
     const n = E.nitro;
-    const tpRow = (i) => 400 + i * 24;   /* 胎压行（左列不动）；右侧实时功率已上移，不再与 R 行同线 */
+    const kwRow = 424 - L.kwUp;   /* 实时功率数字行；胎压块放大下移后不再与它同线 */
     const parkDim = 1 - 0.35 * E.park;   /* 驻车仅轻柔收束氛围，不强制弹中央黑框 */
 
     K.clear('BG');
@@ -295,8 +295,8 @@ const THEME = {
     const pw = clamp(R.POWER_W / 5000);
     K.seg(L.barX, L.barY, L.barW, 10, 24, pw, { on: n > 0.2 ? 'N_FX' : 'ACC', grad: 'HOT', offA: 0.12, slant: 6 });
     K.seg(L.barX, L.barY + 14, L.barW * clamp(-R.POWER_W / 1500), 4, 1, 1, { on: 'REGEN_BAR' });
-    K.fmt('F3', L.barX + L.barW, tpRow(1) - L.kwUp, FMT.KW_NUM, R.POWER_W, n > 0.2 ? 'N_FX' : 'INK', 2);
-    K.text('F0', L.barX + L.barW + 6, tpRow(1) - L.kwUp + 4, 'kW', 'DIM', 0);   /* +4：kW 与 F3 数字同基线 */
+    K.fmt('F3', L.barX + L.barW, kwRow, FMT.KW_NUM, R.POWER_W, n > 0.2 ? 'N_FX' : 'INK', 2);
+    K.text('F0', L.barX + L.barW + 6, kwRow + 4, 'kW', 'DIM', 0);   /* +4：kW 与 F3 数字同基线 */
 
     /* 左翼电量：整块（92 宽的电量条）中心对齐胎压块中心 104，故 lx = 104 + 46 */
     const lx = 150, ly = 280;
@@ -377,11 +377,14 @@ const THEME = {
     K.xreset();
     const tpWarning = R.IND_TP_ERR >= 0.5;
     const tires = [['F', R.F_TP_BAR, R.F_TP_TEMP], ['R', R.R_TP_BAR, R.R_TP_TEMP]];
+    /* 放大到 F3 一档（字库 8/8 已满，16px 之上只有 26px 可用），整块下移让 R 行的墨迹底
+       落在 467：马路下边线在 469~471、总里程在 456~466，三者同一条底线。
+       宽度仍按中心 104 排（和左翼电量同轴），F/R 标签 +3 是为了和 F3 数字同基线 */
     tires.forEach(([label, pressure, temperature], i) => {
-      const y = tpRow(i);
-      K.text('F0', 44, y, label, tpWarning ? 'TP_WARN' : 'DIM', 0);
-      K.fmt('F1', 112, y, FMT.BAR, pressure, tpWarning ? 'TP_WARN' : 'INK', 2);
-      K.fmt('F1', 164, y, FMT.DEGC, temperature, tpWarning ? 'TP_WARN' : 'DIM', 2);
+      const y = 425 + i * 34;   /* F 在上、R 在下，和改之前同一顺序 */
+      K.text('F1', 27, y + 3, label, tpWarning ? 'TP_WARN' : 'DIM', 0);
+      K.fmt('F3', 121, y, FMT.BAR, pressure, tpWarning ? 'TP_WARN' : 'INK', 2);
+      K.fmt('F3', 181, y, FMT.DEGC, temperature, tpWarning ? 'TP_WARN' : 'DIM', 2);
     });
 
     /* 顶栏（常驻） */
