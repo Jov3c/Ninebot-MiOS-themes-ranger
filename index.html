@@ -270,10 +270,15 @@ const THEME = {
     /* pb = 横幅进到位的程度：滚进 P 用 k，滚出 P 用 1-k，静止时按是否在 P ⇒ 同一条动画正放/倒放 */
     const pb = pRoll ? (E.gTo === 0 ? E.shift.k : 1 - E.shift.k) : (parkNow ? 1 : 0);
     const parkAt = (y, c) => {
-      K.xform(shake * 0.5, 0, 1);
-      drawParkBanner(K, L.spx, y, c, pb, 176);
+      drawParkBanner(K, shake * 0.5, L.spx, y, c, pb, 190);
       K.xform(shake * 0.5, 0, parkDim);
     };
+    if (pb < 0.995) {   /* KM/H 跟着横幅淡出淡入，不整行硬切；顺带往下让开下条警示带。
+                           画在数字之前 ⇒ 数字是从它上面滚过去的，不会留下被字压住的半个数字 */
+      K.xform(shake * 0.5, 18 * pb, parkDim * (1 - pb));
+      K.text('F1', L.spx, spdY + 52, 'KM/H', n > 0.2 ? 'N_FX' : 'DIM', 1);
+      K.xform(shake * 0.5, 0, parkDim);
+    }
     if (pRoll) {
       const k = E.shift.k, dir = E.gTo > E.gFrom ? 1 : -1, st = 96;
       K.clip(spdY, 132, 1, 'CLEAR');
@@ -286,11 +291,6 @@ const THEME = {
       parkAt(spdY, 'INK');
     } else {
       K.fmt('F5', L.spx, spdY, FMT.INT, R.SPEED, 'INK', 1);
-    }
-    if (pb < 0.995) {   /* KM/H 跟着横幅淡出淡入，不整行硬切 */
-      K.xform(shake * 0.5, 0, parkDim * (1 - pb));
-      K.text('F1', L.spx, spdY + 52, 'KM/H', n > 0.2 ? 'N_FX' : 'DIM', 1);
-      K.xform(shake * 0.5, 0, parkDim);
     }
     const pw = clamp(R.POWER_W / 5000);
     K.seg(L.barX, L.barY, L.barW, 10, 24, pw, { on: n > 0.2 ? 'N_FX' : 'ACC', grad: 'HOT', offA: 0.12, slant: 6 });
@@ -715,17 +715,53 @@ function roadEdge(x0, w, y, seed) {   /* 边线是静态的，按位置缓存，
   return ROAD_EDGES[key];
 }
 
-/* PARKING 横幅：字和上下两条黄黑斜纹条是一个整体，跟着码表一起纵向滚进滚出；
-   两条斜纹条各自从左右入画（上条从左、下条从右），pb 就是"横幅进到位的程度"，
-   切回非 P 时 pb 反向走 ⇒ 同一条动画倒放。斜纹按条高内缩，不需要额外裁剪也不会漏出条外 */
-function drawParkBanner(K, x, y, col, pb, bw) {
-  const h = 9, e = eo2(pb), off = (1 - e) * 190;
-  K.text('F4', x, y, 'PARKING', col, 1);
-  for (let i = 0; i < 2; i++) {
-    const bx = x + (i ? off : -off), ty = y + (i ? 34 : -34) - h / 2, x0 = bx - bw / 2;
-    K.rect(x0, ty, bw, h, 'HAZ', e);
-    for (let sx = x0 + h; sx + h < x0 + bw; sx += 13) K.line(sx, ty + h, sx + h, ty, 'INK', 5, e);
+/* 把多边形裁进矩形（Sutherland–Hodgman，四条边的内侧都是叉积 >= 0）；斜块要能被带的竖直端头切断 */
+function clipRect(pts, xl, yt, xr, yb) {
+  const edges = [[xl, yt, xr, yt], [xr, yt, xr, yb], [xr, yb, xl, yb], [xl, yb, xl, yt]];
+  for (const [ax, ay, bx, by] of edges) {
+    const side = (q) => (bx - ax) * (q[1] - ay) - (by - ay) * (q[0] - ax);
+    const out = [];
+    for (let i = 0; i < pts.length; i++) {
+      const q = pts[i], r = pts[(i + 1) % pts.length], sq = side(q), sr = side(r);
+      if (sq >= 0) out.push(q);
+      if ((sq > 0 && sr < 0) || (sq < 0 && sr > 0)) {
+        const t = sq / (sq - sr);
+        out.push([q[0] + (r[0] - q[0]) * t, q[1] + (r[1] - q[1]) * t]);
+      }
+    }
+    pts = out;
+    if (pts.length < 3) return [];
   }
+  return pts;
+}
+
+/* PARKING 横幅：字和上下两条警示带是一个整体，跟着码表一起纵向滚进滚出；
+   两条警示带各自从左右入画（上条从左、下条从右），pb 就是"横幅进到位的程度"，
+   切回非 P 时 pb 反向走 ⇒ 同一条动画倒放。
+   警示带照参考图：黄底 + 上下两道 45° 斜纹，中段留白重复印 PARKING。斜纹是同一族
+   x+y=s 的斜线被带端竖切出来的，所以上下两道沿斜向是对齐的；斜块用裁进带内的多边形——
+   之前用 K.line 默认圆头，两头鼓出带外，看着像糊上去的 */
+function drawParkBanner(K, ox, x, y, col, pb, bw) {
+  const e = eo2(pb), off = (1 - e) * 190;
+  const h = 26, zh = 6, sw = 4, sp = 9, wp = 62;   /* wp：F0 下 PARKING 字宽 52 + 10 间隙 */
+  K.xform(ox, 0, 1);
+  K.text('F4', x, y, 'PARKING', col, 1);
+  if (e <= 0.02) return;
+  K.xform(ox, 0, e);
+  for (let i = 0; i < 2; i++) {
+    const bx = x + (i ? off : -off), yc = y + (i ? 38 : -38);
+    const xl = bx - bw / 2, xr = bx + bw / 2, yt = yc - h / 2, yb = yc + h / 2;
+    K.rect(xl, yt, bw, h, 'HAZ');
+    for (let s = xl + yt - sp; s < xr + yb + sp; s += sp) {
+      const q = [[s - yb, yb], [s - yb + sw, yb], [s - yt + sw, yt], [s - yt, yt]];
+      for (const z of [[yt, yt + zh], [yb - zh, yb]]) {
+        const pts = clipRect(q, xl, z[0], xr, z[1]);
+        if (pts.length > 2) K.poly(pts, 0, 0, 'INK');
+      }
+    }
+    for (let w = -1; w <= 1; w++) K.text('F0', bx + w * wp, yc, 'PARKING', 'INK', 1);
+  }
+  K.xform(ox, 0, 1);
 }
 
 function drawRoad(K, R, E, L, parkDim) {
