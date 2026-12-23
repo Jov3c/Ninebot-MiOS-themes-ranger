@@ -267,7 +267,7 @@ const THEME = {
 
     /* 左翼电量：整块（92 宽的电量条）中心对齐胎压块中心 104，故 lx = 104 + 46 */
     const lx = 150, ly = 280;
-    const chgBreath = E.chg > 0.01 ? (0.65 + 0.35 * Math.sin(R.CHARGE_TIME * 3.0)) : 1;
+    const chgBreath = E.chg > 0.01 ? (0.55 + 0.45 * Math.sin(R.CHARGE_TIME * 1.8)) : 1;
     K.xform(0, 0, lerp(parkDim, 1, E.chg));
     K.text('F0', lx, ly - 26, E.chg > 0.5 ? (R.CHARGE_FULL >= 0.5 ? 'CHARGE FULL' : 'CHARGING') : 'BATTERY', E.chg > 0.5 ? 'REGEN' : 'DIM', 2);
     K.fmt('F4', lx - 13, ly, FMT.INT, R.BAT_PCT, E.chg > 0.5 ? 'REGEN' : 'INK', 2);
@@ -279,7 +279,7 @@ const THEME = {
     const isRev = R.IND_REVERSE >= 0.5;
     if (E.chg > 0.01) {
       K.xform(0, 0, E.chg);
-      K.grad(0, 31, 854, 48, 'REGEN', 0.14 * chgBreath, 0, { bands: 6 });
+      K.grad(0, 31, 854, 64, 'REGEN', 0.22 * chgBreath, 0, { bands: 8 });   /* 高 64：带子停在 108 那行提示字上方，别把字泡进灰里 */
       if (R.CHARGE_FULL >= 0.5) {
         K.text('F1', L.spx, L.spy - 92, 'CHARGE COMPLETE', 'REGEN', 1);
       } else if (R.CHARGE_REM_MIN >= 0) {
