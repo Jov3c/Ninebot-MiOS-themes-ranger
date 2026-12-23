@@ -230,12 +230,13 @@ const THEME = {
 
   /* --------------------------------------------------------------- COCKPIT */
   cockpit(K, R, E, V) {
-    /* gx = 功率条右端，挡位与实时功率数值同列右对齐 */
+    /* gx = 功率条右端，挡位与实时功率数值同列右对齐
+       kwUp = 实时功率整组上移量：V1 要给公路上的车顶让位，V2 不动 */
     const L = V === 0
-      ? { spx: 427, spy: 200, gx: 577, gy: 329, barX: 277, barY: 388, barW: 300 }
-      : { spx: 285, spy: 210, gx: 530, gy: 185, barX: 60, barY: 308, barW: 470 };
+      ? { spx: 427, spy: 200, gx: 577, gy: 315, barX: 277, barY: 374, barW: 300, kwUp: 14 }
+      : { spx: 285, spy: 210, gx: 530, gy: 185, barX: 60, barY: 308, barW: 470, kwUp: 0 };
     const n = E.nitro;
-    const tpRow = (i) => 400 + i * 24;   /* 胎压行；右侧实时功率与 R 行同一水平线 */
+    const tpRow = (i) => 400 + i * 24;   /* 胎压行（左列不动）；右侧实时功率已上移，不再与 R 行同线 */
     const parkDim = 1 - 0.35 * E.park;   /* 驻车仅轻柔收束氛围，不强制弹中央黑框 */
 
     K.clear('BG');
@@ -261,8 +262,8 @@ const THEME = {
     const pw = clamp(R.POWER_W / 5000);
     K.seg(L.barX, L.barY, L.barW, 10, 24, pw, { on: n > 0.2 ? 'N_FX' : 'ACC', grad: 'HOT', offA: 0.12, slant: 6 });
     K.seg(L.barX, L.barY + 14, L.barW * clamp(-R.POWER_W / 1500), 4, 1, 1, { on: 'REGEN_BAR' });
-    K.fmt('F3', L.barX + L.barW, tpRow(1), FMT.KW_NUM, R.POWER_W, n > 0.2 ? 'N_FX' : 'INK', 2);
-    K.text('F0', L.barX + L.barW + 6, tpRow(1) + 4, 'kW', 'DIM', 0);   /* +4：kW 与 F3 数字同基线 */
+    K.fmt('F3', L.barX + L.barW, tpRow(1) - L.kwUp, FMT.KW_NUM, R.POWER_W, n > 0.2 ? 'N_FX' : 'INK', 2);
+    K.text('F0', L.barX + L.barW + 6, tpRow(1) - L.kwUp + 4, 'kW', 'DIM', 0);   /* +4：kW 与 F3 数字同基线 */
 
     /* 左翼电量：整块（92 宽的电量条）中心对齐胎压块中心 104，故 lx = 104 + 46 */
     const lx = 150, ly = 280;
@@ -664,7 +665,7 @@ function drawTurn(K, E) {
 /* 公路进度条（功率格子正下方，只做 V1 中轴）：
  * 无导航 = 一条向前滚的手绘公路；导航中 = 走过的那段排线涂黑，黑/白边界就是进度。
  * P 档、速度 0、倒车时相位不累加 ⇒ 路面虚线定格。 */
-const ROAD = { top: 448, bot: 472, lane: 460, pitch: 34, dash: 16, pad: 16 };
+const ROAD = { top: 450, bot: 470, lane: 460, pitch: 34, dash: 16, pad: 28, wr: 5.2, wb: 15 };
 const ROAD_EDGES = {};
 function roadEdge(x0, w, y, seed) {   /* 边线是静态的，按位置缓存，滚动只移动虚线 */
   const key = x0 + ':' + y;
@@ -686,16 +687,17 @@ function drawRoad(K, R, E, L, parkDim) {
   const rev = R.IND_REVERSE >= 0.5;
   const a = parkDim * (rev ? 0.55 : 1);
   const sx = Math.round(x0 + ROAD.pad + (navi ? clamp(E.naviProg) : 0.5) * (w - ROAD.pad * 2));
+  const bx = sx - ROAD.wb - 2;   /* 黑/白分界 = 后轮接地点，车压过的才算走过 */
 
   /* 走过的那段用斜线阴影涂黑：实心黑条会变成粗进度条，手绘主题里改用排线 */
-  if (navi && sx > x0 + 6) {
-    for (let x = x0 + 1; x < sx - 3; x += 7) {
-      const xe = Math.min(x + 7, sx - 2), t = (xe - x) / 7;
+  if (navi && bx > x0 + 6) {
+    for (let x = x0 + 1; x < bx - 3; x += 7) {
+      const xe = Math.min(x + 7, bx - 2), t = (xe - x) / 7;
       K.line(x, bot - 3.5, xe, bot - 3.5 - t * (bot - top - 7), 'ACC', 2.2, 0.5 * a);
     }
   }
 
-  /* 手绘边线（上下两条各自抖动，收进 24px 路幅以内） */
+  /* 手绘边线（上下两条各自抖动，收进 20px 路幅以内） */
   K.polyline(roadEdge(x0, w, top, 0.4), 'INK', 2, 0.8 * a);
   K.polyline(roadEdge(x0, w, bot, 2.1), 'INK', 2, 0.6 * a);
 
@@ -705,10 +707,100 @@ function drawRoad(K, R, E, L, parkDim) {
     const x = x0 + i * pitch - off;
     const ca = Math.max(x0, x), cb = Math.min(x1, x + ROAD.dash);
     if (cb - ca < 1.5) continue;
-    const done = navi && cb <= sx;
+    const done = navi && cb <= bx;
     const y = lane + Math.sin(x * 0.05 + 1.2) * 1.1;
     K.line(ca, y, cb, y, done ? 'BG' : 'DIM', 2.6, a * (done ? 0.95 : 0.7));
   }
+
+  /* 轮心落在中线上方一点 ⇒ 轮胎压在路面里而不是挂在边线上 */
+  drawScooter(K, E, sx, bot - 13, a);
+}
+
+/* 小电动车侧视，车头向右。比例按参考图量出来：轮径 d=11、轴距 3.13d、总长 4.4d、
+ * 座高 1.63d、把高 2.3d、后视镜 2.8d（地面到镜顶 31px；轮子压在路幅中线上，镜顶离上方 kW 数字还有 14px）。
+ * 先铺一层纸色剪影挡住路面线，再描墨线；轮胎各自带纸色底衬，所以面板能干净地压在轮上。 */
+/* 车身外轮廓（车头向右，局部坐标，原点在轮心连线）：座下箱体腰线抬高、后轮拱一笔带过 ⇒ 后轮是露出来的，
+ * 不是被一个纸箱包住。踏板前端收成"下巴"，脚踏井留白。 */
+const SC_BODY = [
+  { op: 'M', x: -23.6, y: -11.2 },
+  { op: 'L', x: -6.6, y: -10.4 },
+  { op: 'L', x: -6.4, y: -3.4 },
+  { op: 'L', x: 9.6, y: -3.6 },
+  { op: 'L', x: 12.4, y: -1.6 },
+  { op: 'L', x: 11.8, y: 1.4 },
+  { op: 'L', x: -5.4, y: 1.4 },
+  { op: 'L', x: -6.6, y: -1.8 },
+  { op: 'L', x: -8.6, y: -3 },
+  { op: 'Q', cpx: -13.4, cpy: -9.2, x: -18.4, y: -3.6 },
+  { op: 'Q', cpx: -21.4, cpy: -3.4, x: -22.8, y: -4.6 },
+  { op: 'L', x: -24.6, y: -8.6 }
+];
+/* 座垫：压在箱体肩线之上、前后都出檐的一条深色软垫 */
+const SC_SEAT = [
+  { op: 'M', x: -24.8, y: -13.4 }, { op: 'Q', cpx: -26.2, cpy: -11.6, x: -24.4, y: -11 },
+  { op: 'L', x: -6.6, y: -10.4 }, { op: 'L', x: -6.8, y: -12.6 }, { op: 'L', x: -22, y: -13.6 }
+];
+/* 前立柱 + 整流罩：整块往前压，罩住前轮上方，前脸两道斜面夹出灯面 ⇒ 车头是盖在轮子上的一枚"头"，不是一片叶子 */
+const SC_FRONT = [
+  { op: 'M', x: 10.6, y: -3.6 },
+  { op: 'L', x: 9, y: -14 },
+  { op: 'L', x: 9.6, y: -19 },
+  { op: 'L', x: 13.6, y: -20.6 },
+  { op: 'L', x: 17.6, y: -18 },
+  { op: 'L', x: 18.4, y: -13.6 },
+  { op: 'L', x: 16.6, y: -9 },
+  { op: 'L', x: 15.4, y: -3.6 }
+];
+const SC_BAR = [[9.4, -19.4], [12.6, -21.4], [15, -19.6], [11.6, -17.8]];   /* 把横 + 仪表块 */
+
+function drawScooter(K, E, sx, wy0, a) {
+  const r = ROAD.wr, X = ROAD.wb;
+  const wy = wy0 + Math.sin(E.road * 0.28) * 0.7;
+  K.xform(sx, wy, a);
+
+  /* 纸色底衬：把路面边线、虚线、排线从车身里挖掉 */
+  K.path(SC_BODY, 'BG', { fill: true });
+  K.path(SC_FRONT, 'BG', { fill: true });
+
+  /* 灰面 + 描边：车身是块面，线只是边界 */
+  K.path(SC_BODY, 'INK', { fill: true, alpha: 0.16 });
+  K.path(SC_FRONT, 'INK', { fill: true, alpha: 0.16 });
+  K.path(SC_BODY, 'INK', { lw: 1.3, alpha: 0.92 });
+  K.path(SC_FRONT, 'INK', { lw: 1.3, alpha: 0.92 });
+
+  /* 座垫是整车最黑的一块 */
+  K.path(SC_SEAT, 'INK', { fill: true, alpha: 0.82 });
+  K.line(-20.4, -8.4, -11.4, -7.4, 'INK', 1, 0.2);       /* 侧板折线 */
+  K.line(10.4, -8, 8.8, -16, 'INK', 1, 0.18);            /* 面板内缝 */
+  K.circle(-24.4, -9.6, 1.1, 'ACC', 0.8);                /* 尾灯 */
+
+  /* 车头顶部：把横/仪表块压成一小坨深色，后视镜从后面立起来 */
+  K.poly(SC_BAR, 0, 0, 'INK', { alpha: 0.72 });
+  K.line(9.8, -19.6, 5.6, -20.6, 'INK', 1.5, 0.8);       /* 把套 */
+  K.line(12.4, -21, 10.6, -24.4, 'INK', 1.1);            /* 后视镜杆 */
+  K.circle(10.1, -25, 1.3, 'INK', 0.85);
+  K.circle(15.6, -19.2, 1.6, 'INK', 0.9);                /* 灯口嵌在斜面里 */
+
+  /* 车轮：实心墨圆掏纸色内圈 = 胎环，四条随相位转的辐条读起来才像轮子。
+   * 前轮不做纸色底衬，让轮胎直接压在整流罩底座上，两者连成一体。 */
+  const spin = E.road / r;
+  [-X, X].forEach((hx, i) => {
+    if (i === 0) K.circle(hx, 0, r + 0.6, 'BG', 1);
+    K.circle(hx, 0, r, 'INK', 0.88);
+    K.circle(hx, 0, r - 2.1, 'BG', 1);
+    K.arc(hx, 0, r - 2.1, 0, 360, 'INK', 1, 0.35);
+    for (let k = 0; k < 4; k++) {
+      const an = spin + k * 1.5708, co = Math.cos(an), si = Math.sin(an);
+      K.line(hx + co * 1.3, si * 1.3, hx + co * (r - 2.3), si * (r - 2.3), 'INK', 1.1, 0.55);
+    }
+    K.circle(hx, 0, hx < 0 ? 1.4 : 1.1, 'INK', 0.85);
+  });
+
+  /* 前叉 + 前泥板压在轮胎之上：泥板只露出轮子前方一小段，从整流罩鼻下顺出去 */
+  K.line(16.4, -8.6, X + 0.4, -1, 'INK', 1.5);
+  K.arc(X, 0, 6.4, -55, 42, 'INK', 2.2, 0.16);
+  K.arc(X, 0, 7.6, -55, 42, 'INK', 1.2, 0.85);
+  K.xreset();
 }
 
 /* 弹窗最小中性占位框架（新主题请完全重写外框和排版，切勿照搬 EVA 样式） */
