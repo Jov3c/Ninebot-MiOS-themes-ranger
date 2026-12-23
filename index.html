@@ -55,8 +55,8 @@ const THEME = {
     F1: { family: 'Bahnschrift', px: 16, weight: 600, condense: 0.92 },
     F2: { family: 'Microsoft YaHei', px: 15, weight: 700 },
     F3: { family: 'Bahnschrift', px: 26, weight: 700, condense: 0.9 },
-    F4: { family: 'Bahnschrift', px: 42, weight: 700, condense: 0.86, scanline: true },
-    F5: { family: 'Bahnschrift', px: 78, weight: 700, condense: 0.84, scanline: true },
+    F4: { family: 'Bahnschrift', px: 46, weight: 700, condense: 0.86, scanline: true },
+    F5: { family: 'Bahnschrift', px: 88, weight: 700, condense: 0.84, scanline: true },
     F6: { family: 'Bahnschrift', px: 150, weight: 700, condense: 0.8, scanline: true },
     F7: { family: 'Microsoft YaHei', px: 26, weight: 700, tracking: 4 }
   },
@@ -238,8 +238,8 @@ const THEME = {
     /* gx = 功率条右端，挡位与实时功率数值同列右对齐
        kwUp = 实时功率整组上移量：V1 要给公路上的车顶让位，V2 不动 */
     const L = V === 0
-      ? { spx: 427, spy: 200, gx: 577, gy: 315, barX: 277, barY: 374, barW: 300, kwUp: 14 }
-      : { spx: 285, spy: 210, gx: 530, gy: 185, barX: 60, barY: 308, barW: 470, kwUp: 0 };
+      ? { spx: 427, spy: 200, gx: 577, gy: 315, barX: 277, barY: 370, barW: 300, barH: 12, barN: 20, kwUp: 14 }
+      : { spx: 285, spy: 210, gx: 530, gy: 185, barX: 60, barY: 308, barW: 470, barH: 10, barN: 24, kwUp: 0 };
     const n = E.nitro;
     const kwRow = 424 - L.kwUp;   /* 实时功率数字行；胎压块放大下移后不再与它同线 */
     const parkDim = 1 - 0.35 * E.park;   /* 驻车仅轻柔收束氛围，不强制弹中央黑框 */
@@ -293,8 +293,8 @@ const THEME = {
       K.fmt('F5', L.spx, spdY, FMT.INT, R.SPEED, 'INK', 1);
     }
     const pw = clamp(R.POWER_W / 5000);
-    K.seg(L.barX, L.barY, L.barW, 10, 24, pw, { on: n > 0.2 ? 'N_FX' : 'ACC', grad: 'HOT', offA: 0.12, slant: 6 });
-    K.seg(L.barX, L.barY + 14, L.barW * clamp(-R.POWER_W / 1500), 4, 1, 1, { on: 'REGEN_BAR' });
+    K.seg(L.barX, L.barY, L.barW, L.barH, L.barN, pw, { on: n > 0.2 ? 'N_FX' : 'ACC', grad: 'HOT', offA: 0.12, slant: 6 });
+    K.seg(L.barX, L.barY + L.barH + 4, L.barW * clamp(-R.POWER_W / 1500), 4, 1, 1, { on: 'REGEN_BAR' });
     K.fmt('F3', L.barX + L.barW, kwRow, FMT.KW_NUM, R.POWER_W, n > 0.2 ? 'N_FX' : 'INK', 2);
     K.text('F0', L.barX + L.barW + 6, kwRow + 4, 'kW', 'DIM', 0);   /* +4：kW 与 F3 数字同基线 */
 
@@ -304,7 +304,7 @@ const THEME = {
     K.xform(0, 0, lerp(parkDim, 1, E.chg));
     K.text('F0', lx, ly - 26, E.chg > 0.5 ? (R.CHARGE_FULL >= 0.5 ? 'CHARGE FULL' : 'CHARGING') : 'BATTERY', E.chg > 0.5 ? 'REGEN' : 'DIM', 2);
     K.fmt('F4', lx - 13, ly, FMT.INT, R.BAT_PCT, E.chg > 0.5 ? 'REGEN' : 'INK', 2);
-    K.text('F1', lx, ly + 7, '%', 'DIM', 2);
+    K.text('F1', lx, ly + 9, '%', 'DIM', 2);   /* +9：F4 基线在 y+14、F1 在 y+5，差 9 才同线 */
     this.batBar(K, lx - 92, ly + 26, 92, 8, 8, R.BAT_PCT);
     K.fmt('F3', lx, ly + 52, FMT.KM, R.RANGE_KM, 'INK', 2);
 
@@ -331,7 +331,7 @@ const THEME = {
 
     /* 挡位滚轮（未就绪时按 E.hill 区分 P / H；倒车按 IND_REVERSE 显 R）
        gx 右对齐功率条右端与实时功率数字；gw 窗口收小，避免滚动残影压到下方名称 */
-    const gh = 50, gw = 44;
+    const gh = 54, gw = 44;
     K.xreset();
     K.clip(L.gy, gw, 1, 'CLEAR');
     const gcol = (isRev || R.GEAR_ID >= 5) ? 'HOT' : 'ACC';
