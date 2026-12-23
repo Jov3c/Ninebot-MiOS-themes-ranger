@@ -267,9 +267,11 @@ const THEME = {
     const spdY = L.spy + dy;
     const pRoll = E.shift.running && (E.gFrom === 0 || E.gTo === 0);
     const parkNow = !R.GEAR_ID && !E.hill && R.IND_REVERSE < 0.5;
+    /* pb = 横幅进到位的程度：滚进 P 用 k，滚出 P 用 1-k，静止时按是否在 P ⇒ 同一条动画正放/倒放 */
+    const pb = pRoll ? (E.gTo === 0 ? E.shift.k : 1 - E.shift.k) : (parkNow ? 1 : 0);
     const parkAt = (y, c) => {
       K.xform(shake * 0.5, 0, 1);
-      drawParkBanner(K, L.spx, y, c, 176);
+      drawParkBanner(K, L.spx, y, c, pb, 176);
       K.xform(shake * 0.5, 0, parkDim);
     };
     if (pRoll) {
@@ -285,8 +287,10 @@ const THEME = {
     } else {
       K.fmt('F5', L.spx, spdY, FMT.INT, R.SPEED, 'INK', 1);
     }
-    if (!(parkNow || (pRoll && E.gTo === 0))) {
+    if (pb < 0.995) {   /* KM/H 跟着横幅淡出淡入，不整行硬切 */
+      K.xform(shake * 0.5, 0, parkDim * (1 - pb));
       K.text('F1', L.spx, spdY + 52, 'KM/H', n > 0.2 ? 'N_FX' : 'DIM', 1);
+      K.xform(shake * 0.5, 0, parkDim);
     }
     const pw = clamp(R.POWER_W / 5000);
     K.seg(L.barX, L.barY, L.barW, 10, 24, pw, { on: n > 0.2 ? 'N_FX' : 'ACC', grad: 'HOT', offA: 0.12, slant: 6 });
@@ -711,15 +715,16 @@ function roadEdge(x0, w, y, seed) {   /* 边线是静态的，按位置缓存，
   return ROAD_EDGES[key];
 }
 
-/* PARKING 横幅：F4 字 + 上下各一条黄黑斜纹条。斜纹按条高内缩，不用额外裁剪也不会漏出条外 */
-function drawParkBanner(K, x, y, col, bw) {
-  const h = 9;
+/* PARKING 横幅：字和上下两条黄黑斜纹条是一个整体，跟着码表一起纵向滚进滚出；
+   两条斜纹条各自从左右入画（上条从左、下条从右），pb 就是"横幅进到位的程度"，
+   切回非 P 时 pb 反向走 ⇒ 同一条动画倒放。斜纹按条高内缩，不需要额外裁剪也不会漏出条外 */
+function drawParkBanner(K, x, y, col, pb, bw) {
+  const h = 9, e = eo2(pb), off = (1 - e) * 190;
   K.text('F4', x, y, 'PARKING', col, 1);
-  const x0 = x - bw / 2;
   for (let i = 0; i < 2; i++) {
-    const ty = y + (i ? 34 : -34) - h / 2;
-    K.rect(x0, ty, bw, h, 'HAZ', 1);
-    for (let sx = x0 + h; sx + h < x0 + bw; sx += 13) K.line(sx, ty + h, sx + h, ty, 'INK', 5, 1);
+    const bx = x + (i ? off : -off), ty = y + (i ? 34 : -34) - h / 2, x0 = bx - bw / 2;
+    K.rect(x0, ty, bw, h, 'HAZ', e);
+    for (let sx = x0 + h; sx + h < x0 + bw; sx += 13) K.line(sx, ty + h, sx + h, ty, 'INK', 5, e);
   }
 }
 
