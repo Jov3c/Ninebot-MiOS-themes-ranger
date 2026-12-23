@@ -65,10 +65,12 @@ const THEME = {
     C1: { name: '纸墨', BG: '#FAF9F5', BG2: '#F2F0E9', LINE: '#DAD6C9', INK: '#141413', DIM: '#7A776E', GHOST: '#14141314',
           ACC: '#141413', ACC2: '#2F2D28', HOT: '#141413', REGEN: '#4F4C44', N_BG: '#141413', N_FX: '#FAF9F5',
           TURN: '#FF5F1F', REGEN_BAR: '#25F20A', CHG_GLOW: '#28F71E', PASS: '#2E7D32', TP_WARN: '#800020', CLEAR: '#00000000',
+          HAZ: '#F5C518',
           BAT_RED: '#C8372D', BAT_RED_AMB: '#D06D24', BAT_AMB: '#D9A21B', BAT_AMB_GRN: '#849027', BAT_GRN: '#2E7D32' },
     C2: { name: '极光', BG: '#04060c', BG2: '#0c1222', LINE: '#1f2a40', INK: '#eef6ff', DIM: '#7d8ba3', GHOST: '#eef6ff22',
           ACC: '#22d3ff', ACC2: '#9b7bff', HOT: '#ff3d8b', REGEN: '#4dffb0', N_BG: '#12052e', N_FX: '#b45bff',
           TURN: '#FF5F1F', REGEN_BAR: '#D7FF64', CHG_GLOW: '#4dffb0', PASS: '#5CFF7A', TP_WARN: '#D46A82', CLEAR: '#00000000',
+          HAZ: '#F5C518',
           BAT_RED: '#FF5C52', BAT_RED_AMB: '#FF8F4E', BAT_AMB: '#FFC24B', BAT_AMB_GRN: '#AFE062', BAT_GRN: '#5CFF7A' }
   },
 
@@ -260,8 +262,32 @@ const THEME = {
       const gs = K.spriteSize('GLOW');
       K.sprite('GLOW', L.spx - gs.w / 2, L.spy + 62 + dy - gs.h / 2, 'N_FX', n * (0.45 + 0.55 * p4));
     }
-    K.fmt('F5', L.spx, L.spy + dy, FMT.INT, R.SPEED, 'INK', 1);
-    K.text('F1', L.spx, L.spy + dy + 52, 'KM/H', n > 0.2 ? 'N_FX' : 'DIM', 1);
+    /* 进 P / 出 P：中央码表用和挡位滚轮同一条位移公式滚出 PARKING 横幅，两处动画才是同一个动作。
+       横幅单独按 alpha 1 画——驻车时整层被 parkDim 压到 0.65，那字就不是黑的了 */
+    const spdY = L.spy + dy;
+    const pRoll = E.shift.running && (E.gFrom === 0 || E.gTo === 0);
+    const parkNow = !R.GEAR_ID && !E.hill && R.IND_REVERSE < 0.5;
+    const parkAt = (y, c) => {
+      K.xform(shake * 0.5, 0, 1);
+      drawParkBanner(K, L.spx, y, c, 176);
+      K.xform(shake * 0.5, 0, parkDim);
+    };
+    if (pRoll) {
+      const k = E.shift.k, dir = E.gTo > E.gFrom ? 1 : -1, st = 96;
+      K.clip(spdY, 132, 1, 'CLEAR');
+      if (E.gFrom === 0) parkAt(spdY - dir * st * k, 'DIM');
+      else K.fmt('F5', L.spx, spdY - dir * st * k, FMT.INT, R.SPEED, 'INK', 1);
+      if (E.gTo === 0) parkAt(spdY + dir * st * (1 - k), 'INK');
+      else K.fmt('F5', L.spx, spdY + dir * st * (1 - k), FMT.INT, R.SPEED, 'INK', 1);
+      K.unclip();
+    } else if (parkNow) {
+      parkAt(spdY, 'INK');
+    } else {
+      K.fmt('F5', L.spx, spdY, FMT.INT, R.SPEED, 'INK', 1);
+    }
+    if (!(parkNow || (pRoll && E.gTo === 0))) {
+      K.text('F1', L.spx, spdY + 52, 'KM/H', n > 0.2 ? 'N_FX' : 'DIM', 1);
+    }
     const pw = clamp(R.POWER_W / 5000);
     K.seg(L.barX, L.barY, L.barW, 10, 24, pw, { on: n > 0.2 ? 'N_FX' : 'ACC', grad: 'HOT', offA: 0.12, slant: 6 });
     K.seg(L.barX, L.barY + 14, L.barW * clamp(-R.POWER_W / 1500), 4, 1, 1, { on: 'REGEN_BAR' });
@@ -683,6 +709,18 @@ function roadEdge(x0, w, y, seed) {   /* 边线是静态的，按位置缓存，
     ROAD_EDGES[key] = pts;
   }
   return ROAD_EDGES[key];
+}
+
+/* PARKING 横幅：F4 字 + 上下各一条黄黑斜纹条。斜纹按条高内缩，不用额外裁剪也不会漏出条外 */
+function drawParkBanner(K, x, y, col, bw) {
+  const h = 9;
+  K.text('F4', x, y, 'PARKING', col, 1);
+  const x0 = x - bw / 2;
+  for (let i = 0; i < 2; i++) {
+    const ty = y + (i ? 34 : -34) - h / 2;
+    K.rect(x0, ty, bw, h, 'HAZ', 1);
+    for (let sx = x0 + h; sx + h < x0 + bw; sx += 13) K.line(sx, ty + h, sx + h, ty, 'INK', 5, 1);
+  }
 }
 
 function drawRoad(K, R, E, L, parkDim) {
