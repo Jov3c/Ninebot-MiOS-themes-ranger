@@ -270,7 +270,7 @@ const THEME = {
     const lx = 150, ly = 280;
     const chgBreath = E.chg > 0.01 ? (0.55 + 0.45 * Math.sin(R.CHARGE_TIME * 1.8)) : 1;
     K.xform(0, 0, lerp(parkDim, 1, E.chg));
-    K.text('F0', lx, ly - 26, E.chg > 0.5 ? (R.CHARGE_FULL >= 0.5 ? 'CHARGE FULL' : 'CHARGING') : 'BATTERY', E.chg > 0.5 ? 'REGEN' : 'DIM', 2);
+    K.text('F0', lx - 92, ly - 26, E.chg > 0.5 ? (R.CHARGE_FULL >= 0.5 ? 'CHARGE FULL' : 'CHARGING') : 'BATTERY', E.chg > 0.5 ? 'REGEN' : 'DIM', 0);
     K.fmt('F4', lx - 13, ly, FMT.INT, R.BAT_PCT, E.chg > 0.5 ? 'REGEN' : 'INK', 2);
     K.text('F1', lx, ly + 9, '%', 'DIM', 2);
     this.batBar(K, lx - 92, ly + 26, 92, 8, 8, R.BAT_PCT);
@@ -345,8 +345,8 @@ const THEME = {
     tires.forEach(([label, pressure, temperature], i) => {
       const y = 425 + i * 34;
       K.text('F1', 27, y + 1, label, tpWarning ? 'TP_WARN' : 'DIM', 0);
-      K.fmt('F3', 121, y, FMT.BAR, pressure, tpWarning ? 'TP_WARN' : 'INK', 2);
-      K.fmt('F3', 181, y, FMT.DEGC, temperature, tpWarning ? 'TP_WARN' : 'DIM', 2);
+      K.fmt('F1', 121, y + 1, FMT.BAR, pressure, tpWarning ? 'TP_WARN' : 'INK', 2);
+      K.fmt('F1', 181, y + 1, FMT.DEGC, temperature, tpWarning ? 'TP_WARN' : 'DIM', 2);
     });
     K.rect(0, 30, 854, 1, 'LINE', 0.9);
     let ix = 20;
