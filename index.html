@@ -267,7 +267,7 @@ const THEME = {
     K.seg(L.barX, L.barY + L.barH + 4, L.barW * clamp(-R.POWER_W / 1500), 4, 1, 1, { on: 'REGEN_BAR' });
     K.fmt('F3', L.barX + L.barW, kwRow, FMT.KW_NUM, R.POWER_W, n > 0.2 ? 'N_FX' : 'INK', 2);
     K.text('F0', L.barX + L.barW + 6, kwRow + 4, 'kW', 'DIM', 0);
-    const lx = 150, ly = 280;
+    const lx = 138, ly = 280;
     const chgBreath = E.chg > 0.01 ? (0.55 + 0.45 * Math.sin(R.CHARGE_TIME * 1.8)) : 1;
     K.xform(0, 0, lerp(parkDim, 1, E.chg));
     K.text('F0', lx - 92, ly - 26, E.chg > 0.5 ? (R.CHARGE_FULL >= 0.5 ? 'CHARGE FULL' : 'CHARGING') : 'BATTERY', E.chg > 0.5 ? 'REGEN' : 'DIM', 0);
@@ -343,10 +343,10 @@ const THEME = {
     const tpWarning = R.IND_TP_ERR >= 0.5;
     const tires = [['F', R.F_TP_BAR, R.F_TP_TEMP], ['R', R.R_TP_BAR, R.R_TP_TEMP]];
     tires.forEach(([label, pressure, temperature], i) => {
-      const y = 425 + i * 34;
-      K.text('F1', 27, y + 1, label, tpWarning ? 'TP_WARN' : 'DIM', 0);
-      K.fmt('F1', 121, y + 1, FMT.BAR, pressure, tpWarning ? 'TP_WARN' : 'INK', 2);
-      K.fmt('F1', 181, y + 1, FMT.DEGC, temperature, tpWarning ? 'TP_WARN' : 'DIM', 2);
+      const y = 433 + i * 26;
+      K.text('F1', 45, y + 1, label, tpWarning ? 'TP_WARN' : 'DIM', 0);
+      K.fmt('F1', 110, y + 1, FMT.BAR, pressure, tpWarning ? 'TP_WARN' : 'INK', 2);
+      K.fmt('F1', 156, y + 1, FMT.DEGC, temperature, tpWarning ? 'TP_WARN' : 'DIM', 2);
     });
     K.rect(0, 30, 854, 1, 'LINE', 0.9);
     let ix = 20;
