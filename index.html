@@ -458,7 +458,7 @@ const THEME = {
       K.text('F0', 406, 324, '滚轮上下切换 · 确认/右移清除', 'DIM', 0);
     }); },
     navi(K, R, E) {
-      if (R.NAVI_VIDEO_BG >= 0.5) {
+      if (R.NAVI_VIDEO_BG >= 0.5 || R.NAVI_ACTIVE >= 0.5) {
         K.rrect(164, 378, 526, 76, 12, 'BG', 0.84 * R.CARD_ANIM);
         K.stroke(164, 378, 526, 76, 'ACC', 1.5, 0.7 * R.CARD_ANIM, 12);
         K.naviIcon(208, 416, 44, 'ACC');
@@ -470,25 +470,9 @@ const THEME = {
         return;
       }
       frame(K, R, E, '01 导航', () => {
-        if (R.NAVI_ACTIVE < 0.5) {
-          K.naviIcon(427, 190, 58, 'DIM', 7);
-          K.dyn(DYN.NAVI_ACTION, 427, 250, 20, 'INK', 1, { maxW: 480 });
-          K.text('F0', 427, 286, '请在手机九号出行 App 发起路线或投屏导航', 'DIM', 1);
-          return;
-        }
-        K.rrect(158, 126, 132, 132, 14, 'BG2', 0.9);
-        K.stroke(158, 126, 132, 132, 'ACC', 1.5, 0.7, 14);
-        K.naviIcon(224, 192, 82, 'ACC');
-        K.dyn(DYN.NAVI_STEP_DIST, 314, 154, 38, 'INK', 0, { maxW: 380, heavy: true });
-        K.dyn(DYN.NAVI_ACTION, 314, 202, 22, 'ACC', 0, { maxW: 380 });
-        K.dyn(DYN.NAVI_ROAD, 314, 238, 17, 'DIM', 0, { maxW: 380 });
-        K.rect(158, 282, 538, 1, 'LINE', 0.65);
-        K.dyn(DYN.NAVI_REM_DIST, 162, 316, 18, 'INK', 0, { maxW: 200 });
-        K.dyn(DYN.NAVI_REM_TIME, 388, 316, 18, 'ACC2', 0, { maxW: 200 });
-        if (R.NAVI_LIGHTS > 0.5) {
-          K.text('F0', 694, 306, '信号灯', 'DIM', 2);
-          K.fmt('F1', 694, 326, FMT.INT, R.NAVI_LIGHTS, 'ACC', 2);
-        }
+        K.naviIcon(427, 190, 58, 'DIM', 7);
+        K.dyn(DYN.NAVI_ACTION, 427, 250, 20, 'INK', 1, { maxW: 480 });
+        K.text('F0', 427, 286, '请在手机九号出行 App 发起路线或投屏导航', 'DIM', 1);
       });
     },
     set(K, R, E) {
