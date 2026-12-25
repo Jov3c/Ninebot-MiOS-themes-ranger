@@ -19,6 +19,7 @@ const GEAR_ROLL = GEAR_LETTER.concat('H');
 const THEME = {
   title: 'Ranger', slug: 'ranger',
   customVolume: true,
+  customTopbar: true,
   timings: T,
   fonts: {
     F0: { family: 'Bahnschrift', px: 12, weight: 600, condense: 0.92, tracking: 1 },
@@ -296,6 +297,22 @@ const THEME = {
       K.fmt('F3', 181, y, FMT.DEGC, temperature, tpWarning ? 'TP_WARN' : 'DIM', 2);
     });
     K.rect(0, 30, 854, 1, 'LINE', 0.9);
+    let ix = 20;
+    const beam = R.IND_BEAM_MODE | 0;
+    if (beam >= 1 && beam <= 4) { K.tbIcon(beam - 1, ix, -1, 'INK'); ix += 34; }
+    if (R.IND_POS_LIGHT >= 0.5) { K.tbIcon(4, ix, -1, 'INK'); ix += 34; }
+    if (R.IND_CRUISE >= 0.5) { K.tbIcon(5, ix, -1, 'INK'); ix += 34; }
+    if (R.IND_HEATED_GRIP >= 0.5) { K.tbIcon(15, ix, -1, R.IND_HEATED_GRIP >= 1.5 ? 'ACC' : 'TURN'); ix += 34; }
+    if (R.SYS_TCS_ON < 0.5) { K.tbIcon(7, ix, -1, 'TURN'); ix += 34; }
+    const absSt = Math.round(R.IND_ABS_STATE);
+    if (absSt === 1) { K.tbIcon(8, ix, -1, 'INK'); ix += 34; }
+    else if (absSt === 2) { K.tbIcon(9, ix, -1, 'DIM'); ix += 34; }
+    else if (absSt === 3) { K.tbIcon(10, ix, -1, 'TURN'); ix += 34; }
+    else if (absSt >= 4) { K.tbIcon(10, ix, -1, 'TP_WARN'); ix += 34; }
+    if (R.IND_SIDE_STAND >= 0.5) { K.tbIcon(11, ix, -1, 'TURN'); ix += 34; }
+    if (R.IND_HEAD_LOCK >= 0.5) { K.tbIcon(12, ix, -1, 'INK'); ix += 34; }
+    if (R.IND_TP_ERR >= 0.5) { K.tbIcon(13, ix, -1, 'TP_WARN'); ix += 34; }
+    if (R.IND_OBD_FAULT >= 0.5) { K.tbIcon(14, ix, -1, 'TP_WARN'); ix += 34; }
     K.fmt('F3', 427, 44, FMT.TIME_HM, 0, 'INK', 1);
     if (R.IND_WEATHER_VALID >= 0.5) {
       K.tbIcon(R.WEATHER_ICON, 722, -4, 'DIM', 0.92);
