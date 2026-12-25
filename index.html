@@ -328,16 +328,16 @@ const THEME = {
     }
     drawTurn(K, E);
     if (R.NAVI_ACTIVE >= 0.5) {
-      const ny = 84;
       K.xreset();
-      K.rrect(164, ny, 526, 76, 12, 'BG', 0.94);
-      K.stroke(164, ny, 526, 76, 'ACC', 1.5, 0.7, 12);
-      K.naviIcon(208, ny + 38, 44, 'ACC');
-      K.dyn(DYN.NAVI_STEP_DIST, 246, ny + 24, 24, 'INK', 0, { maxW: 160, heavy: true });
-      K.dyn(DYN.NAVI_ACTION, 418, ny + 24, 18, 'ACC', 0, { maxW: 140 });
-      K.dyn(DYN.NAVI_ROAD, 246, ny + 56, 15, 'DIM', 0, { maxW: 320 });
-      K.dyn(DYN.NAVI_REM_DIST, 672, ny + 24, 14, 'INK', 2, { maxW: 130 });
-      K.dyn(DYN.NAVI_REM_TIME, 672, ny + 56, 14, 'DIM', 2, { maxW: 130 });
+      K.rrect(624, 88, 210, 224, 12, 'BG', 0.94);
+      K.stroke(624, 88, 210, 224, 'ACC', 1.5, 0.7, 12);
+      K.naviIcon(729, 128, 52, 'ACC');
+      K.dyn(DYN.NAVI_ACTION, 729, 174, 20, 'ACC', 1, { maxW: 178, heavy: true });
+      K.dyn(DYN.NAVI_STEP_DIST, 729, 204, 30, 'INK', 1, { maxW: 178, heavy: true });
+      K.dyn(DYN.NAVI_ROAD, 729, 232, 15, 'DIM', 1, { maxW: 178 });
+      K.rect(640, 250, 178, 1, 'LINE', 0.65);
+      K.dyn(DYN.NAVI_REM_DIST, 729, 266, 14, 'INK', 1, { maxW: 178 });
+      K.dyn(DYN.NAVI_REM_TIME, 729, 288, 13, 'DIM', 1, { maxW: 178 });
     }
     K.xreset();
     const tpWarning = R.IND_TP_ERR >= 0.5;
