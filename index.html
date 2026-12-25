@@ -472,46 +472,6 @@ const THEME = {
       K.text('F0', 406, 324, '滚轮上下切换 · 确认/右移清除', 'DIM', 0);
     }); },
     navi(K, R, E) {
-      if (R.NAVI_VIDEO_BG >= 0.5) {
-        K.xreset();
-        K.rect(0, 0, 854, 88, 'BG', 1);
-        K.rect(0, 312, 854, 168, 'BG', 1);
-        K.rect(0, 88, 624, 224, 'BG', 1);
-        K.rect(834, 88, 20, 224, 'BG', 1);
-        const arc = (cx, cy, a0, a1) => Array.from({ length: 6 }, (_, i) => { const t = (a0 + (a1 - a0) * i / 5) * Math.PI / 180; return [cx + 12 * Math.cos(t), cy + 12 * Math.sin(t)]; });
-        K.poly([[624, 88], ...arc(636, 100, -90, -180)], 0, 0, 'BG');
-        K.poly([[834, 88], ...arc(822, 100, -90, 0)], 0, 0, 'BG');
-        K.poly([[834, 312], ...arc(822, 300, 0, 90)], 0, 0, 'BG');
-        K.poly([[624, 312], ...arc(636, 300, 90, 180)], 0, 0, 'BG');
-        K.rect(624, 88, 210, 224, 'BG2', 1);
-        for (let gx = 666; gx < 834; gx += 42) K.rect(gx, 88, 1, 224, 'LINE', 0.5);
-        for (let gy = 128; gy < 312; gy += 42) K.rect(624, gy, 210, 1, 'LINE', 0.5);
-        K.poly([[648, 290], [680, 262], [680, 222], [718, 190], [754, 190], [788, 156], [816, 156]], 0, 0, 'ACC', { mode: 2, lw: 4, alpha: 0.9 });
-        K.circle(816, 156, 5, 'ACC', 1);
-        K.circle(652, 288, 4, 'TURN', 1);
-        K.text('F0', 629, 304, '投屏导航画面', 'DIM', 0);
-        K.rect(128, 68, 470, 326, 'BG', 0.94);
-        K.stroke(128, 68, 470, 326, 'LINE', 1.0, 0.9);
-        K.text('F2', 152, 92, '01 导航', 'ACC', 0);
-        K.rect(152, 108, 422, 1, 'LINE', 0.6);
-        K.rrect(152, 126, 120, 120, 14, 'BG2', 0.9);
-        K.stroke(152, 126, 120, 120, 'ACC', 1.5, 0.7, 14);
-        K.naviIcon(212, 186, 74, 'ACC');
-        K.dyn(DYN.NAVI_STEP_DIST, 288, 154, 36, 'INK', 0, { maxW: 280, heavy: true });
-        K.dyn(DYN.NAVI_ACTION, 288, 198, 22, 'ACC', 0, { maxW: 280 });
-        K.dyn(DYN.NAVI_ROAD, 288, 232, 16, 'DIM', 0, { maxW: 280 });
-        K.rect(152, 266, 426, 1, 'LINE', 0.65);
-        K.dyn(DYN.NAVI_REM_DIST, 152, 300, 18, 'INK', 0, { maxW: 190 });
-        K.dyn(DYN.NAVI_REM_TIME, 348, 300, 18, 'ACC2', 0, { maxW: 150 });
-        if (R.NAVI_LIGHTS > 0.5) {
-          K.text('F0', 578, 286, '信号灯', 'DIM', 2);
-          K.fmt('F1', 578, 308, FMT.INT, R.NAVI_LIGHTS, 'ACC', 2);
-        }
-        K.text('F0', 578, 376, '< 返回', 'DIM', 2);
-        K.text('F0', 624, 76, '投屏地图', 'DIM', 0);
-        K.stroke(624, 88, 210, 224, 'ACC', 1.5, 0.7, 12);
-        return;
-      }
       frame(K, R, E, '01 导航', () => {
         if (R.NAVI_ACTIVE < 0.5) {
           K.naviIcon(427, 190, 58, 'DIM', 7);
