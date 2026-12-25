@@ -296,7 +296,7 @@ const THEME = {
       K.fmt('F3', 181, y, FMT.DEGC, temperature, tpWarning ? 'TP_WARN' : 'DIM', 2);
     });
     K.rect(0, 30, 854, 1, 'LINE', 0.9);
-    K.fmt('F1', 20, 16, FMT.TIME_HM, 0, 'INK', 0);
+    K.fmt('F3', 427, 44, FMT.TIME_HM, 0, 'INK', 1);
     if (R.IND_WEATHER_VALID >= 0.5) {
       K.tbIcon(R.WEATHER_ICON, 722, -4, 'DIM', 0.92);
       K.fmt('F1', 800, 16, FMT.DEGC, R.AMB_TEMP, 'DIM', 2);
