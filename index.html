@@ -52,7 +52,21 @@ const wxMask = (i) => {
   return cv;
 };
 const WX_SPRITES = {};
-WX_B64.forEach((_, i) => { WX_SPRITES['WX' + i] = { w: 38, h: 48, draw(g, w, h) { g.imageSmoothingQuality = 'high'; g.drawImage(wxMask(i), 0, 0, w, h); } }; });
+const wxInkBox = (d, w, h) => {
+  let x0 = w, x1 = 0, y0 = h, y1 = 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] >= 12) { if (x < x0) x0 = x; if (x + 1 > x1) x1 = x + 1; if (y < y0) y0 = y; if (y + 1 > y1) y1 = y + 1; }
+  return [x0, y0, Math.max(1, x1 - x0), Math.max(1, y1 - y0)];
+};
+WX_B64.forEach((_, i) => { WX_SPRITES['WX' + i] = { w: 38, h: 30, draw(g, w, h) {
+  const src = wxMask(i);
+  const [, y0, , h0] = wxInkBox(src.getContext('2d').getImageData(0, 0, 30, 38).data, 30, 38);
+  const sc = Math.min(1.2, 29 / h0);
+  const nw = Math.max(1, Math.round(30 * sc)), nh = Math.max(1, Math.round(38 * sc));
+  const big = document.createElement('canvas'); big.width = nw; big.height = nh;
+  const bg = big.getContext('2d'); bg.imageSmoothingQuality = 'high'; bg.drawImage(src, 0, 0, nw, nh);
+  const [bx, by, bw, bh] = wxInkBox(bg.getImageData(0, 0, nw, nh).data, nw, nh);
+  g.drawImage(big, bx, by, bw, bh, Math.floor((w - bw) / 2), Math.floor((h - bh) / 2), bw, bh);
+} }; });
 const THEME = {
   title: 'Ranger', slug: 'ranger',
   customVolume: true,
@@ -364,7 +378,7 @@ const THEME = {
     K.fmt('F3', 427, 44, FMT.TIME_HM, 0, 'INK', 1);
     if (R.IND_WEATHER_VALID >= 0.5) {
       const wi = Math.round(R.WEATHER_ICON) - 20;
-      if (wi >= 0 && wi < 20) K.sprite('WX' + wi, 738, -7, 'INK');
+      if (wi >= 0 && wi < 20) K.sprite('WX' + wi, 738, 0, 'INK');
       K.fmt('F3', 836, 16, FMT.DEGC, R.AMB_TEMP, 'INK', 2);
     } else {
       K.text('F1', 836, 16, '--°C', 'DIM', 2);
