@@ -313,6 +313,16 @@ const THEME = {
     if (R.IND_HEAD_LOCK >= 0.5) { K.tbIcon(12, ix, -1, 'INK'); ix += 34; }
     if (R.IND_TP_ERR >= 0.5) { K.tbIcon(13, ix, -1, 'TP_WARN'); ix += 34; }
     if (R.IND_OBD_FAULT >= 0.5) { K.tbIcon(14, ix, -1, 'TP_WARN'); ix += 34; }
+    if (R.MUSIC_CONN >= 0.5) { K.tbIcon(17, ix, -1, 'INK'); ix += 34; }
+    if (R.IND_GPS_BARS >= 1) { K.tbIcon(18, ix, -1, 'INK'); ix += 34; }
+    const sig = Math.round(R.SIGNAL_LVL);
+    if (sig >= 1) {
+      for (let i = 0; i < 4; i++) {
+        const bh = 4 + i * 4;
+        K.rect(ix + i * 6, 24 - bh, 4, bh, i < sig ? 'INK' : 'LINE', 1);
+      }
+      ix += 34;
+    }
     K.fmt('F3', 427, 44, FMT.TIME_HM, 0, 'INK', 1);
     if (R.IND_WEATHER_VALID >= 0.5) {
       K.tbIcon(R.WEATHER_ICON, 722, -4, 'DIM', 0.92);
