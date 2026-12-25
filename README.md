@@ -9,6 +9,14 @@
 
 ## 预览
 
+| 驻车 | 行驶 |
+| --- | --- |
+| ![驻车](docs/preview-park.png) | ![行驶](docs/preview-ride.png) |
+
+![导航卡片](docs/preview-navi.png)
+
+## 本地预览
+
 网页版依赖 [MiOS-NTM-Theme-Design](https://github.com/shaun071212-cell/MiOS-NTM-Theme-Design) 工具链的 `tools/ntm-kit.js`：把本仓库放到该工具链目录的同级（与作者本地布局一致），在上层目录起 `python -m http.server`，打开 `/Ranger/index.html?v=1&c=1`；也可以把 `index.html` 里 `ntm-kit.js` 的路径改成你本地工具链的相对路径。
 
 ## 来源
