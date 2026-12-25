@@ -373,6 +373,20 @@ const THEME = {
     /* 指示层：转向特效（画在高潮层之后，所以氮气时也看得见） */
     drawTurn(K, E);
 
+    /* 导航卡片：导航中常驻码表上方 */
+    if (R.NAVI_ACTIVE >= 0.5) {
+      const ny = 84;
+      K.xreset();
+      K.rrect(164, ny, 526, 76, 12, 'BG', 0.94);
+      K.stroke(164, ny, 526, 76, 'ACC', 1.5, 0.7, 12);
+      K.naviIcon(208, ny + 38, 44, 'ACC');
+      K.dyn(DYN.NAVI_STEP_DIST, 246, ny + 24, 24, 'INK', 0, { maxW: 160, heavy: true });
+      K.dyn(DYN.NAVI_ACTION, 418, ny + 24, 18, 'ACC', 0, { maxW: 140 });
+      K.dyn(DYN.NAVI_ROAD, 246, ny + 56, 15, 'DIM', 0, { maxW: 320 });
+      K.dyn(DYN.NAVI_REM_DIST, 672, ny + 24, 14, 'INK', 2, { maxW: 130 });
+      K.dyn(DYN.NAVI_REM_TIME, 672, ny + 56, 14, 'DIM', 2, { maxW: 130 });
+    }
+
     // 胎压警示保持前景，避免被转向与氮气叠色。
     K.xreset();
     const tpWarning = R.IND_TP_ERR >= 0.5;
