@@ -18,7 +18,6 @@ const GEAR_LETTER = GEARS.map(g => g === 'D' ? 'C' : g === 'S' ? 'F' : g);
 const GEAR_ROLL = GEAR_LETTER.concat('H');
 const THEME = {
   title: 'Ranger', slug: 'ranger',
-  variants: ['V1 中轴', 'V2 侧翼'],
   customVolume: true,
   timings: T,
   fonts: {
@@ -32,16 +31,11 @@ const THEME = {
     F7: { family: 'Microsoft YaHei', px: 26, weight: 700, tracking: 4 }
   },
   palettes: {
-    C1: { name: '纸墨', BG: '#FAF9F5', BG2: '#F2F0E9', LINE: '#DAD6C9', INK: '#141413', DIM: '#7A776E', GHOST: '#14141314',
+    paper: { name: '墨色简约', BG: '#FAF9F5', BG2: '#F2F0E9', LINE: '#DAD6C9', INK: '#141413', DIM: '#7A776E', GHOST: '#14141314',
           ACC: '#141413', ACC2: '#2F2D28', HOT: '#141413', REGEN: '#4F4C44', N_BG: '#141413', N_FX: '#FAF9F5',
           TURN: '#FF5F1F', REGEN_BAR: '#25F20A', CHG_GLOW: '#28F71E', PASS: '#2E7D32', TP_WARN: '#800020', CLEAR: '#00000000',
           HAZ: '#F5C518',
-          BAT_RED: '#C8372D', BAT_RED_AMB: '#D06D24', BAT_AMB: '#D9A21B', BAT_AMB_GRN: '#849027', BAT_GRN: '#2E7D32' },
-    C2: { name: '极光', BG: '#04060c', BG2: '#0c1222', LINE: '#1f2a40', INK: '#eef6ff', DIM: '#7d8ba3', GHOST: '#eef6ff22',
-          ACC: '#22d3ff', ACC2: '#9b7bff', HOT: '#ff3d8b', REGEN: '#4dffb0', N_BG: '#12052e', N_FX: '#b45bff',
-          TURN: '#FF5F1F', REGEN_BAR: '#D7FF64', CHG_GLOW: '#4dffb0', PASS: '#5CFF7A', TP_WARN: '#D46A82', CLEAR: '#00000000',
-          HAZ: '#F5C518',
-          BAT_RED: '#FF5C52', BAT_RED_AMB: '#FF8F4E', BAT_AMB: '#FFC24B', BAT_AMB_GRN: '#AFE062', BAT_GRN: '#5CFF7A' }
+          BAT_RED: '#C8372D', BAT_RED_AMB: '#D06D24', BAT_AMB: '#D9A21B', BAT_AMB_GRN: '#849027', BAT_GRN: '#2E7D32' }
   },
   sprites: {
     TITLE: { text: 'WELCOME,MASTER.', family: 'Bahnschrift', px: 84, weight: 700, condense: 0.82, skew: 0.16 },
@@ -168,10 +162,8 @@ const THEME = {
       K.rect(x + i * (sw + gap), y, sw, h, cur === prev ? cur : joint, 1);
     }
   },
-  cockpit(K, R, E, V) {
-    const L = V === 0
-      ? { spx: 427, spy: 200, gx: 577, gy: 315, barX: 277, barY: 370, barW: 300, barH: 12, barN: 20, kwUp: 14 }
-      : { spx: 285, spy: 210, gx: 530, gy: 185, barX: 60, barY: 308, barW: 470, barH: 10, barN: 24, kwUp: 0 };
+  cockpit(K, R, E) {
+    const L = { spx: 427, spy: 200, gx: 577, gy: 315, barX: 277, barY: 370, barW: 300, barH: 12, barN: 20, kwUp: 14 };
     const n = E.nitro;
     const kwRow = 424 - L.kwUp;
     const parkDim = 1 - 0.35 * E.park;
@@ -268,7 +260,7 @@ const THEME = {
     K.xreset();
     K.fmt('F1', 820, 462, FMT.ODO8_NUM, R.ODO_KM, 'INK', 2);
     K.text('F0', 824, 464, 'km', 'DIM', 0);
-    if (V === 0) drawRoad(K, R, E, L, parkDim);
+    drawRoad(K, R, E, L, parkDim);
     if (n > 0.01) {
       K.xform(0, 0, n);
       K.grad(0, 31, 854, 96, 'N_FX', 0.28 + 0.16 * p4, 0, { bands: 8 });
