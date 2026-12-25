@@ -1,6 +1,6 @@
 # Ninebot MiOS · Ranger 主题
 
-九号 TFT 仪表 MiOS 外置主题「Ranger」：V1 中轴版式 + C1 纸墨配色。
+九号 TFT 仪表 MiOS 外置主题「Ranger」：墨色简约风格。
 
 - `index.html`：网页版主题源码（预览 / 调版用）
 - 打包好的 `.ntm` 主题包见本仓库 **Releases**
