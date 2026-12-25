@@ -77,20 +77,22 @@ const THEME = {
       S.set('naviTot', tot);
       naviProg = tot > 0 ? 1 - rem / tot : 0;
     } else S.set('naviTot', 0);
+    const menu = S.toggle('menu', !ready || R.MENU_POP_T > 0 ? 1 : 0, T.MENU);
     const target = R.DOCK_CURSOR;
     let cur = S.var('cur', target), menuLabel = S.var('menuLabel', target), menuAlpha = S.var('menuAlpha', 1);
-    cur = lerp(cur, target, clamp(R.DT * 6 / T.CURSOR));
-    if (Math.abs(cur - target) < 0.001) cur = target;
-    if (menuLabel !== target) {
-      menuAlpha = Math.max(0, menuAlpha - R.DT / T.LABEL_OUT);
-      if (menuAlpha === 0) menuLabel = target;
-    } else {
-      menuAlpha = Math.min(1, menuAlpha + R.DT / T.LABEL_IN);
+    if (menu > 0.995) {
+      cur = lerp(cur, target, clamp(R.DT * 6 / T.CURSOR));
+      if (Math.abs(cur - target) < 0.001) cur = target;
+      if (menuLabel !== target) {
+        menuAlpha = Math.max(0, menuAlpha - R.DT / T.LABEL_OUT);
+        if (menuAlpha === 0) menuLabel = target;
+      } else {
+        menuAlpha = Math.min(1, menuAlpha + R.DT / T.LABEL_IN);
+      }
     }
     S.set('cur', cur);
     S.set('menuLabel', menuLabel);
     S.set('menuAlpha', menuAlpha);
-    const menu = S.toggle('menu', !ready || R.MENU_POP_T > 0 ? 1 : 0, T.MENU);
     const turnV = R.TURN_L + R.TURN_R * 2 + R.HAZARD * 4;
     const turnOn = S.edge('turn', turnV) && turnV > 0;
     const turnPh = S.loop('turnPh', 1, 0.84, turnOn);
