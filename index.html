@@ -69,18 +69,11 @@ WX_B64.forEach((_, i) => { WX_SPRITES['WX' + i] = { w: 38, h: 30, draw(g, w, h) 
 } }; });
 const NAVI_TURN = { 0: -Math.PI / 2, 2: -Math.PI / 4, 4: -3 * Math.PI / 4, 20: -Math.PI / 6, 1: Math.PI / 2, 3: Math.PI / 4, 5: 3 * Math.PI / 4, 21: Math.PI / 6, 6: Math.PI, 17: Math.PI };
 const MAP_STREETS = [
-  [[644, 114], [672, 111], [700, 116], [736, 112], [772, 115], [814, 112]],
-  [[688, 92], [685, 126], [690, 162], [686, 196], [689, 220]],
-  [[644, 196], [676, 199], [708, 195], [742, 199], [778, 196], [814, 199]]
+  [[-85, -42], [-57, -45], [-29, -40], [7, -44], [43, -41], [85, -44]],
+  [[-41, -64], [-44, -30], [-39, 6], [-43, 40], [-40, 64]],
+  [[-85, 40], [-53, 43], [-21, 39], [13, 43], [49, 40], [85, 43]]
 ];
-const MAP_TRAIL = [[729, 172, 729, 182], [729, 192, 729, 202], [729, 212, 729, 220]];
-const MAP_SPRITES = { MAPBG: { w: 186, h: 144, draw(g) {
-  g.strokeStyle = '#fff'; g.lineCap = 'round'; g.lineJoin = 'round';
-  g.globalAlpha = 0.32; g.lineWidth = 1.2;
-  MAP_STREETS.forEach(pts => { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x - 636, y - 84) : g.moveTo(x - 636, y - 84)); g.stroke(); });
-  g.globalAlpha = 0.55; g.lineWidth = 2.6;
-  MAP_TRAIL.forEach(([x1, y1, x2, y2]) => { g.beginPath(); g.moveTo(x1 - 636, y1 - 84); g.lineTo(x2 - 636, y2 - 84); g.stroke(); });
-} } };
+const MAP_TRAIL = [[[0, 16], [0, 26]], [[0, 36], [0, 46]], [[0, 56], [0, 64]]];
 const THEME = {
   title: 'Ranger', slug: 'ranger',
   customVolume: true,
@@ -105,7 +98,6 @@ const THEME = {
   },
   sprites: {
     ...WX_SPRITES,
-    ...MAP_SPRITES,
     TITLE: { text: 'WELCOME,MASTER.', family: 'Bahnschrift', px: 84, weight: 700, condense: 0.82, skew: 0.16 },
     NOTE:  { text: '♪', family: 'Segoe UI Symbol', px: 96, weight: 400 },
     CHEV:  { w: 22, h: 18, draw(g, w, h) { g.beginPath(); g.moveTo(0, 0); g.lineTo(9, 0); g.lineTo(w, h / 2); g.lineTo(9, h); g.lineTo(0, h); g.lineTo(w - 9, h / 2); g.closePath(); g.fill(); } },
@@ -368,7 +360,8 @@ const THEME = {
       const ln = (x1, y1, x2, y2, c = 'INK', lw = 4, a = 0.92) => K.line(x1, y1, x2, y2, c, lw, a);
       const head = (x, y, ang) => K.poly([[0, 0], [-9, 7], [-6.5, 0], [-9, -7]], x, y, 'INK', { ang, alpha: 0.92 });
       K.clipRect(636, 84, 186, 144);
-      K.spriteRot('MAPBG', 729, 156, 'DIM', { ang: th, sx: 1 });
+      MAP_STREETS.forEach(pts => K.poly(pts, 729, 156, 'DIM', { ang: th, mode: 2, lw: 1.2, alpha: 0.32 }));
+      MAP_TRAIL.forEach(pts => K.poly(pts, 729, 156, 'DIM', { ang: th, mode: 2, lw: 2.6, alpha: 0.55 }));
       if (grp === 3) {
         const Lr = 25.5 + 0.4375 * L;
         const Mx = 729 + Lr * sn, My = 156 - Lr * cs;
