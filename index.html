@@ -11,7 +11,7 @@ const { clamp, lerp, eo4, eo2, pulse, env, FMT, GEARS, EXT, DYN } = NTM;
 const T = {
   SHIFT: 0.6, PARK: 0.45, CHG_IN: 0.24, CHG_OUT: 0.21,
   REGEN_IN: 0.13, REGEN_OUT: 0.18, NITRO_IN: 0.15, NITRO_OUT: 0.5,
-  SLAM: 0.5, CURSOR: 0.3, MENU: 0.35, LABEL_OUT: 0.08, LABEL_IN: 0.12, SPIN: 0.55
+  SLAM: 0.5, CURSOR: 0.3, MENU: 0.35, LABEL_OUT: 0.08, LABEL_IN: 0.12, SPIN: 0.65
 };
 const GEAR_NAME = [null, 'ASSIST', 'ECO', 'COAST', 'FURIOUS', 'CUSTOM 1', 'CUSTOM 2'];
 const GEAR_LETTER = GEARS.map(g => g === 'D' ? 'C' : g === 'S' ? 'F' : g);
@@ -130,7 +130,7 @@ const THEME = {
     const nclk = S.loop('nclk', nitro > 0.01 ? 1 : 0, 900);
     const ret = S.loop('ret', 3 + R.SPEED / 5, 8);
     const road = S.loop('road', ready && R.IND_REVERSE < 0.5 && R.SPEED > 0.05 ? R.SPEED * 1.7 * (1 - 1.7 * rl) : 0, 1e6);
-    let naviProg = 0.5, naviSpin = 0;
+    let naviProg = 0.5, naviSpin = 0, naviSpinning = false, naviSpinIcon = -1;
     if (R.NAVI_ACTIVE >= 0.5) {
       const rem = Math.max(0, R.NAVI_REM_M);
       const tot = Math.max(S.var('naviTot'), rem);
@@ -145,8 +145,13 @@ const THEME = {
         if (pn >= 1) { S.set('spin', 100 + nIcon); }
         else {
           S.set('spin', 100 + prev + 0.9 * pn);
-          const es = pn * pn * (3 - 2 * pn);
-          naviSpin = (NAVI_TURN[prev] || 0) * (1 - es);
+          const ang = NAVI_TURN[prev] || 0;
+          if (Math.abs(ang) > 0.001) {
+            const es = pn * pn * (3 - 2 * pn);
+            naviSpin = -ang * es;
+            naviSpinning = true;
+            naviSpinIcon = prev;
+          }
         }
       } else S.set('spin', 100 + prev);
     } else { S.set('naviTot', 0); S.set('spin', 0); }
@@ -172,7 +177,7 @@ const THEME = {
     const tl = S.follow('tl', R.TURN_L, 0.001, 0.3);
     const tr = S.follow('tr', R.TURN_R, 0.001, 0.3);
     const hz = S.follow('hz', R.HAZARD, 0.001, 0.3);
-    return { ready, hill, shift, gFrom: S.var('gFrom'), gTo: S.var('gTo'), park, chg, regen, nitro, slam, run, nclk, ret, road, naviProg, naviSpin, cur, menuLabel, menuAlpha, menu, turnPh, tl, tr, hz };
+    return { ready, hill, shift, gFrom: S.var('gFrom'), gTo: S.var('gTo'), park, chg, regen, nitro, slam, run, nclk, ret, road, naviProg, naviSpin, naviSpinning, naviSpinIcon, cur, menuLabel, menuAlpha, menu, turnPh, tl, tr, hz };
   },
   chargeEngine(SC, R, V) {
     const breath = SC.loop('breath', 1, 60);
@@ -353,17 +358,17 @@ const THEME = {
       K.stroke(624, 72, 210, 312, 'ACC', 1.5, 0.7, 12);
       K.rrect(636, 84, 186, 144, 8, 'BG2', 0.9);
       K.stroke(636, 84, 186, 144, 'LINE', 1, 0.55, 8);
-      const ic = Math.round(R.NAVI_ICON);
+      const ic = E.naviSpinning ? E.naviSpinIcon : Math.round(R.NAVI_ICON);
       const grp = [8, 11, 12, 13, 14].includes(ic) ? 2 : [9, 10, 15, 16].includes(ic) ? 3 : (ic === 6 || ic === 17) ? 4 : [0, 2, 4, 20].includes(ic) ? 5 : [1, 3, 5, 21].includes(ic) ? 6 : 1;
       const th = E.naviSpin || 0, sn = Math.sin(th), cs = Math.cos(th);
-      const L = 24 + 32 * clamp(Math.max(0, R.NAVI_STEP_M) / 300, 0, 1);
+      const L = E.naviSpinning ? 6 : 6 + 50 * clamp(Math.max(0, R.NAVI_STEP_M) / 300, 0, 1);
       const ln = (x1, y1, x2, y2, c = 'INK', lw = 4, a = 0.92) => K.line(x1, y1, x2, y2, c, lw, a);
       const head = (x, y, ang) => K.poly([[0, 0], [-9, 7], [-6.5, 0], [-9, -7]], x, y, 'INK', { ang, alpha: 0.92 });
       K.clipRect(636, 84, 186, 144);
       MAP_STREETS.forEach(pts => K.poly(pts, 729, 156, 'DIM', { ang: th, mode: 2, lw: 1.2, alpha: 0.32 }));
       MAP_TRAIL.forEach(pts => K.poly(pts, 729, 156, 'DIM', { ang: th, mode: 2, lw: 2.6, alpha: 0.55 }));
       if (grp === 3) {
-        const Lr = 25.5 + 0.4375 * L;
+        const Lr = 30 + 0.4 * L;
         const Mx = 729 + Lr * sn, My = 156 - Lr * cs;
         ln(729, 156, Mx - 16 * sn, My + 16 * cs);
         K.arc(Mx, My, 16, 0, 360, 'INK', 3.6, 0.92);
