@@ -11,7 +11,7 @@ const { clamp, lerp, eo4, eo2, pulse, env, FMT, GEARS, EXT, DYN } = NTM;
 const T = {
   SHIFT: 0.6, PARK: 0.45, CHG_IN: 0.24, CHG_OUT: 0.21,
   REGEN_IN: 0.13, REGEN_OUT: 0.18, NITRO_IN: 0.15, NITRO_OUT: 0.5,
-  SLAM: 0.5, CURSOR: 0.3, MENU: 0.35, LABEL_OUT: 0.08, LABEL_IN: 0.12
+  SLAM: 0.5, CURSOR: 0.3, MENU: 0.35, LABEL_OUT: 0.08, LABEL_IN: 0.12, SPIN: 0.55
 };
 const GEAR_NAME = [null, 'ASSIST', 'ECO', 'COAST', 'FURIOUS', 'CUSTOM 1', 'CUSTOM 2'];
 const GEAR_LETTER = GEARS.map(g => g === 'D' ? 'C' : g === 'S' ? 'F' : g);
@@ -67,6 +67,20 @@ WX_B64.forEach((_, i) => { WX_SPRITES['WX' + i] = { w: 38, h: 30, draw(g, w, h) 
   const [bx, by, bw, bh] = wxInkBox(bg.getImageData(0, 0, nw, nh).data, nw, nh);
   g.drawImage(big, bx, by, bw, bh, Math.floor((w - bw) / 2), Math.floor((h - bh) / 2), bw, bh);
 } }; });
+const NAVI_TURN = { 0: -Math.PI / 2, 2: -Math.PI / 4, 4: -3 * Math.PI / 4, 20: -Math.PI / 6, 1: Math.PI / 2, 3: Math.PI / 4, 5: 3 * Math.PI / 4, 21: Math.PI / 6, 6: Math.PI, 17: Math.PI };
+const MAP_STREETS = [
+  [[644, 114], [672, 111], [700, 116], [736, 112], [772, 115], [814, 112]],
+  [[688, 92], [685, 126], [690, 162], [686, 196], [689, 220]],
+  [[644, 196], [676, 199], [708, 195], [742, 199], [778, 196], [814, 199]]
+];
+const MAP_TRAIL = [[729, 172, 729, 182], [729, 192, 729, 202], [729, 212, 729, 220]];
+const MAP_SPRITES = { MAPBG: { w: 186, h: 144, draw(g) {
+  g.strokeStyle = '#fff'; g.lineCap = 'round'; g.lineJoin = 'round';
+  g.globalAlpha = 0.32; g.lineWidth = 1.2;
+  MAP_STREETS.forEach(pts => { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x - 636, y - 84) : g.moveTo(x - 636, y - 84)); g.stroke(); });
+  g.globalAlpha = 0.55; g.lineWidth = 2.6;
+  MAP_TRAIL.forEach(([x1, y1, x2, y2]) => { g.beginPath(); g.moveTo(x1 - 636, y1 - 84); g.lineTo(x2 - 636, y2 - 84); g.stroke(); });
+} } };
 const THEME = {
   title: 'Ranger', slug: 'ranger',
   customVolume: true,
@@ -91,6 +105,7 @@ const THEME = {
   },
   sprites: {
     ...WX_SPRITES,
+    ...MAP_SPRITES,
     TITLE: { text: 'WELCOME,MASTER.', family: 'Bahnschrift', px: 84, weight: 700, condense: 0.82, skew: 0.16 },
     NOTE:  { text: '♪', family: 'Segoe UI Symbol', px: 96, weight: 400 },
     CHEV:  { w: 22, h: 18, draw(g, w, h) { g.beginPath(); g.moveTo(0, 0); g.lineTo(9, 0); g.lineTo(w, h / 2); g.lineTo(9, h); g.lineTo(0, h); g.lineTo(w - 9, h / 2); g.closePath(); g.fill(); } },
@@ -123,13 +138,26 @@ const THEME = {
     const nclk = S.loop('nclk', nitro > 0.01 ? 1 : 0, 900);
     const ret = S.loop('ret', 3 + R.SPEED / 5, 8);
     const road = S.loop('road', ready && R.IND_REVERSE < 0.5 && R.SPEED > 0.05 ? R.SPEED * 1.7 * (1 - 1.7 * rl) : 0, 1e6);
-    let naviProg = 0.5;
+    let naviProg = 0.5, naviSpin = 0;
     if (R.NAVI_ACTIVE >= 0.5) {
       const rem = Math.max(0, R.NAVI_REM_M);
       const tot = Math.max(S.var('naviTot'), rem);
       S.set('naviTot', tot);
       naviProg = tot > 0 ? 1 - rem / tot : 0;
-    } else S.set('naviTot', 0);
+      const nIcon = Math.round(R.NAVI_ICON);
+      let packed = S.var('spin', 0);
+      if (packed < 50) { packed = 100 + nIcon; S.set('spin', packed); }
+      const q = packed - 100, prev = Math.floor(q), frac = q - prev;
+      if (Math.abs(nIcon - prev) >= 0.5) {
+        const pn = clamp(frac / 0.9, 0, 1) + R.DT / T.SPIN;
+        if (pn >= 1) { S.set('spin', 100 + nIcon); }
+        else {
+          S.set('spin', 100 + prev + 0.9 * pn);
+          const es = pn * pn * (3 - 2 * pn);
+          naviSpin = (NAVI_TURN[prev] || 0) * (1 - es);
+        }
+      } else S.set('spin', 100 + prev);
+    } else { S.set('naviTot', 0); S.set('spin', 0); }
     const menu = S.toggle('menu', !ready || R.MENU_POP_T > 0 ? 1 : 0, T.MENU);
     const target = R.DOCK_CURSOR;
     let cur = S.var('cur', target), menuLabel = S.var('menuLabel', target), menuAlpha = S.var('menuAlpha', 1);
@@ -152,7 +180,7 @@ const THEME = {
     const tl = S.follow('tl', R.TURN_L, 0.001, 0.3);
     const tr = S.follow('tr', R.TURN_R, 0.001, 0.3);
     const hz = S.follow('hz', R.HAZARD, 0.001, 0.3);
-    return { ready, hill, shift, gFrom: S.var('gFrom'), gTo: S.var('gTo'), park, chg, regen, nitro, slam, run, nclk, ret, road, naviProg, cur, menuLabel, menuAlpha, menu, turnPh, tl, tr, hz };
+    return { ready, hill, shift, gFrom: S.var('gFrom'), gTo: S.var('gTo'), park, chg, regen, nitro, slam, run, nclk, ret, road, naviProg, naviSpin, cur, menuLabel, menuAlpha, menu, turnPh, tl, tr, hz };
   },
   chargeEngine(SC, R, V) {
     const breath = SC.loop('breath', 1, 60);
@@ -333,54 +361,57 @@ const THEME = {
       K.stroke(624, 72, 210, 312, 'ACC', 1.5, 0.7, 12);
       K.rrect(636, 84, 186, 144, 8, 'BG2', 0.9);
       K.stroke(636, 84, 186, 144, 'LINE', 1, 0.55, 8);
-      [[[644, 114], [672, 111], [700, 116], [736, 112], [772, 115], [814, 112]],
-       [[688, 92], [685, 126], [690, 162], [686, 196], [689, 220]],
-       [[644, 196], [676, 199], [708, 195], [742, 199], [778, 196], [814, 199]]].forEach(pts => K.poly(pts, 0, 0, 'DIM', { mode: 2, lw: 1.2, alpha: 0.32 }));
       const ic = Math.round(R.NAVI_ICON);
       const grp = [8, 11, 12, 13, 14].includes(ic) ? 2 : [9, 10, 15, 16].includes(ic) ? 3 : (ic === 6 || ic === 17) ? 4 : [0, 2, 4, 20].includes(ic) ? 5 : [1, 3, 5, 21].includes(ic) ? 6 : 1;
-      const t = clamp(Math.max(0, R.NAVI_STEP_M) / 300, 0, 1);
-      const yt = 132 - 32 * t, yp = yt + 7, ym = yt - 7;
+      const th = E.naviSpin || 0, sn = Math.sin(th), cs = Math.cos(th);
+      const L = 24 + 32 * clamp(Math.max(0, R.NAVI_STEP_M) / 300, 0, 1);
       const ln = (x1, y1, x2, y2, c = 'INK', lw = 4, a = 0.92) => K.line(x1, y1, x2, y2, c, lw, a);
       const head = (x, y, ang) => K.poly([[0, 0], [-9, 7], [-6.5, 0], [-9, -7]], x, y, 'INK', { ang, alpha: 0.92 });
+      K.clipRect(636, 84, 186, 144);
+      K.spriteRot('MAPBG', 729, 156, 'DIM', { ang: th, sx: 1 });
       if (grp === 3) {
-        ln(729, 156, 729, yt + 16);
-        K.arc(729, yt, 16, 0, 360, 'INK', 3.6, 0.92);
-        ln(745, yt, 784, yt);
-        head(784, yt, 0);
+        const Lr = 25.5 + 0.4375 * L;
+        const Mx = 729 + Lr * sn, My = 156 - Lr * cs;
+        ln(729, 156, Mx - 16 * sn, My + 16 * cs);
+        K.arc(Mx, My, 16, 0, 360, 'INK', 3.6, 0.92);
+        const sx0 = Mx + 16 * cs, sy0 = My + 16 * sn;
+        const ex0 = sx0 + 36 * cs, ey0 = sy0 + 36 * sn;
+        ln(sx0, sy0, ex0, ey0);
+        head(ex0, ey0, th);
       } else if (grp === 4) {
-        ln(729, 156, 729, yt + 12);
-        K.arc(717, yt + 12, 12, 180, 360, 'INK', 4, 0.92);
-        ln(705, yt + 12, 705, yt + 30);
-        head(705, yt + 30, Math.PI / 2);
-      } else if (grp === 5) {
-        if (ic === 2) { ln(729, 156, 729, yt); ln(729, yt, 695, yt - 14); head(695, yt - 14, Math.atan2(-14, -34)); }
-        else if (ic === 20) { ln(729, 156, 729, yt); ln(729, yt, 717, yt - 12); ln(717, yt - 12, 717, 100); head(717, 98, -Math.PI / 2); }
-        else if (ic === 4) { ln(729, 156, 729, yt); ln(729, yt, 693, yt + 26); head(693, yt + 26, Math.atan2(26, -36)); }
-        else {
-          ln(642, yp, 816, yp, 'INK', 1.2, 0.35); ln(642, ym, 816, ym, 'INK', 1.2, 0.35);
-          ln(729, 156, 729, yt); ln(729, yt, 672, yt);
-          ln(664, yt, 657, yt, 'DIM', 3, 0.55); ln(651, yt, 644, yt, 'DIM', 3, 0.55);
-          head(672, yt, Math.PI);
-        }
-      } else if (grp === 6) {
-        if (ic === 3) { ln(729, 156, 729, yt); ln(729, yt, 763, yt - 14); head(763, yt - 14, Math.atan2(-14, 34)); }
-        else if (ic === 21) { ln(729, 156, 729, yt); ln(729, yt, 741, yt - 12); ln(741, yt - 12, 741, 100); head(741, 98, -Math.PI / 2); }
-        else if (ic === 5) { ln(729, 156, 729, yt); ln(729, yt, 765, yt + 26); head(765, yt + 26, Math.atan2(26, 36)); }
-        else {
-          ln(642, yp, 816, yp, 'INK', 1.2, 0.35); ln(642, ym, 816, ym, 'INK', 1.2, 0.35);
-          ln(729, 156, 729, yt); ln(729, yt, 786, yt);
-          ln(792, yt, 799, yt, 'DIM', 3, 0.55); ln(804, yt, 811, yt, 'DIM', 3, 0.55);
-          head(786, yt, 0);
+        const ax = 729 + L * sn, ay = 156 - L * cs;
+        ln(729, 156, ax, ay);
+        const dx = ax - 26 * cs, dy = ay - 26 * sn;
+        ln(ax, ay, dx, dy);
+        const fx = dx - 16 * sn, fy = dy + 16 * cs;
+        ln(dx, dy, fx, fy);
+        head(fx, fy, th + Math.PI / 2);
+      } else if (grp === 5 || grp === 6) {
+        const delta = NAVI_TURN[ic] || (grp === 5 ? -Math.PI / 2 : Math.PI / 2);
+        const h = th + delta, hs = Math.sin(h), hc = Math.cos(h);
+        const ax = 729 + L * sn, ay = 156 - L * cs;
+        ln(729, 156, ax, ay);
+        const dx = ax + 40 * hs, dy = ay - 40 * hc;
+        ln(ax, ay, dx, dy);
+        head(dx, dy, h - Math.PI / 2);
+        if (ic !== 20 && ic !== 21) {
+          const rdx = 70 * hs, rdy = 70 * hc;
+          ln(ax - rdx, ay + rdy, ax + rdx, ay - rdy, 'INK', 1.3, 0.35);
         }
       } else if (ic === 8) {
-        ln(729, 156, 729, yt);
-        K.circle(729, yt, 6.5, 'INK', 0.92); K.circle(729, yt, 3.4, 'BG', 1);
+        const ax = 729 + L * sn, ay = 156 - L * cs;
+        ln(729, 156, ax, ay);
+        K.circle(ax, ay, 6.5, 'INK', 0.92);
+        K.circle(ax, ay, 3.4, 'BG', 1);
       } else {
-        ln(729, 156, 729, 100); head(729, 98, -Math.PI / 2);
+        const ax = 729 + 56 * sn, ay = 156 - 56 * cs;
+        ln(729, 156, ax, ay);
+        head(ax, ay, th - Math.PI / 2);
       }
-      ln(729, 172, 729, 182, 'DIM', 2.6, 0.55); ln(729, 192, 729, 202, 'DIM', 2.6, 0.55); ln(729, 212, 729, 220, 'DIM', 2.6, 0.55);
-      K.circle(729, 156, 13, 'INK', 0.9); K.circle(729, 156, 10.8, 'BG', 1);
+      K.circle(729, 156, 13, 'INK', 0.9);
+      K.circle(729, 156, 10.8, 'BG', 1);
       K.poly([[729, 146.5], [736.5, 162.5], [729, 159.5], [721.5, 162.5]], 0, 0, 'INK', { alpha: 0.95 });
+      K.unclipRect();
       K.rect(636, 240, 186, 1, 'LINE', 0.65);
       K.dyn(DYN.NAVI_ACTION, 729, 256, 20, 'ACC', 1, { maxW: 178, heavy: true });
       K.dyn(DYN.NAVI_STEP_DIST, 729, 284, 32, 'INK', 1, { maxW: 178, heavy: true });
