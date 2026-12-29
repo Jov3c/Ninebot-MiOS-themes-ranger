@@ -11,7 +11,7 @@ const { clamp, lerp, eo4, eo2, pulse, env, FMT, GEARS, EXT, DYN } = NTM;
 const T = {
   SHIFT: 0.6, PARK: 0.45, CHG_IN: 0.24, CHG_OUT: 0.21,
   REGEN_IN: 0.13, REGEN_OUT: 0.18, NITRO_IN: 0.15, NITRO_OUT: 0.5,
-  SLAM: 0.5, CURSOR: 0.3, MENU: 0.35, LABEL_OUT: 0.08, LABEL_IN: 0.12, SPIN: 0.65
+  SLAM: 0.5, CURSOR: 0.3, MENU: 0.35, LABEL_OUT: 0.08, LABEL_IN: 0.12
 };
 const GEAR_NAME = [null, 'ASSIST', 'ECO', 'COAST', 'FURIOUS', 'CUSTOM 1', 'CUSTOM 2'];
 const GEAR_LETTER = GEARS.map(g => g === 'D' ? 'C' : g === 'S' ? 'F' : g);
@@ -67,13 +67,6 @@ WX_B64.forEach((_, i) => { WX_SPRITES['WX' + i] = { w: 38, h: 30, draw(g, w, h) 
   const [bx, by, bw, bh] = wxInkBox(bg.getImageData(0, 0, nw, nh).data, nw, nh);
   g.drawImage(big, bx, by, bw, bh, Math.floor((w - bw) / 2), Math.floor((h - bh) / 2), bw, bh);
 } }; });
-const NAVI_TURN = { 0: -Math.PI / 2, 2: -Math.PI / 4, 4: -3 * Math.PI / 4, 20: -Math.PI / 6, 1: Math.PI / 2, 3: Math.PI / 4, 5: 3 * Math.PI / 4, 21: Math.PI / 6, 6: Math.PI, 17: Math.PI };
-const MAP_STREETS = [
-  [[-85, -42], [-57, -45], [-29, -40], [7, -44], [43, -41], [85, -44]],
-  [[-41, -64], [-44, -30], [-39, 6], [-43, 40], [-40, 64]],
-  [[-85, 40], [-53, 43], [-21, 39], [13, 43], [49, 40], [85, 43]]
-];
-const MAP_TRAIL = [[[0, 16], [0, 26]], [[0, 36], [0, 46]], [[0, 56], [0, 64]]];
 const THEME = {
   title: 'Ranger', slug: 'ranger',
   customVolume: true,
@@ -130,31 +123,13 @@ const THEME = {
     const nclk = S.loop('nclk', nitro > 0.01 ? 1 : 0, 900);
     const ret = S.loop('ret', 3 + R.SPEED / 5, 8);
     const road = S.loop('road', ready && R.IND_REVERSE < 0.5 && R.SPEED > 0.05 ? R.SPEED * 1.7 * (1 - 1.7 * rl) : 0, 1e6);
-    let naviProg = 0.5, naviSpin = 0, naviSpinning = false, naviSpinIcon = -1;
+    let naviProg = 0.5;
     if (R.NAVI_ACTIVE >= 0.5) {
       const rem = Math.max(0, R.NAVI_REM_M);
       const tot = Math.max(S.var('naviTot'), rem);
       S.set('naviTot', tot);
       naviProg = tot > 0 ? 1 - rem / tot : 0;
-      const nIcon = Math.round(R.NAVI_ICON);
-      let packed = S.var('spin', 0);
-      if (packed < 50) { packed = 100 + nIcon; S.set('spin', packed); }
-      const q = packed - 100, prev = Math.floor(q), frac = q - prev;
-      if (Math.abs(nIcon - prev) >= 0.5) {
-        const pn = clamp(frac / 0.9, 0, 1) + R.DT / T.SPIN;
-        if (pn >= 1) { S.set('spin', 100 + nIcon); }
-        else {
-          S.set('spin', 100 + prev + 0.9 * pn);
-          const ang = NAVI_TURN[prev] || 0;
-          if (Math.abs(ang) > 0.001) {
-            const es = pn * pn * (3 - 2 * pn);
-            naviSpin = -ang * es;
-            naviSpinning = true;
-            naviSpinIcon = prev;
-          }
-        }
-      } else S.set('spin', 100 + prev);
-    } else { S.set('naviTot', 0); S.set('spin', 0); }
+    } else S.set('naviTot', 0);
     const menu = S.toggle('menu', !ready || R.MENU_POP_T > 0 ? 1 : 0, T.MENU);
     const target = R.DOCK_CURSOR;
     let cur = S.var('cur', target), menuLabel = S.var('menuLabel', target), menuAlpha = S.var('menuAlpha', 1);
@@ -177,7 +152,7 @@ const THEME = {
     const tl = S.follow('tl', R.TURN_L, 0.001, 0.3);
     const tr = S.follow('tr', R.TURN_R, 0.001, 0.3);
     const hz = S.follow('hz', R.HAZARD, 0.001, 0.3);
-    return { ready, hill, shift, gFrom: S.var('gFrom'), gTo: S.var('gTo'), park, chg, regen, nitro, slam, run, nclk, ret, road, naviProg, naviSpin, naviSpinning, naviSpinIcon, cur, menuLabel, menuAlpha, menu, turnPh, tl, tr, hz };
+    return { ready, hill, shift, gFrom: S.var('gFrom'), gTo: S.var('gTo'), park, chg, regen, nitro, slam, run, nclk, ret, road, naviProg, cur, menuLabel, menuAlpha, menu, turnPh, tl, tr, hz };
   },
   chargeEngine(SC, R, V) {
     const breath = SC.loop('breath', 1, 60);
@@ -354,69 +329,15 @@ const THEME = {
     drawTurn(K, E);
     if (R.NAVI_ACTIVE >= 0.5) {
       K.xreset();
-      K.rrect(624, 72, 210, 312, 12, 'BG', 0.94);
-      K.stroke(624, 72, 210, 312, 'ACC', 1.5, 0.7, 12);
-      K.rrect(636, 84, 186, 144, 8, 'BG2', 0.9);
-      K.stroke(636, 84, 186, 144, 'LINE', 1, 0.55, 8);
-      const ic = E.naviSpinning ? E.naviSpinIcon : Math.round(R.NAVI_ICON);
-      const grp = [8, 11, 12, 13, 14].includes(ic) ? 2 : [9, 10, 15, 16].includes(ic) ? 3 : (ic === 6 || ic === 17) ? 4 : [0, 2, 4, 20].includes(ic) ? 5 : [1, 3, 5, 21].includes(ic) ? 6 : 1;
-      const th = E.naviSpin || 0, sn = Math.sin(th), cs = Math.cos(th);
-      const L = E.naviSpinning ? 6 : 6 + 50 * clamp(Math.max(0, R.NAVI_STEP_M) / 300, 0, 1);
-      const ln = (x1, y1, x2, y2, c = 'INK', lw = 4, a = 0.92) => K.line(x1, y1, x2, y2, c, lw, a);
-      const head = (x, y, ang) => K.poly([[0, 0], [-9, 7], [-6.5, 0], [-9, -7]], x, y, 'INK', { ang, alpha: 0.92 });
-      K.clipRect(636, 84, 186, 144);
-      MAP_STREETS.forEach(pts => K.poly(pts, 729, 156, 'DIM', { ang: th, mode: 2, lw: 1.2, alpha: 0.32 }));
-      MAP_TRAIL.forEach(pts => K.poly(pts, 729, 156, 'DIM', { ang: th, mode: 2, lw: 2.6, alpha: 0.55 }));
-      if (grp === 3) {
-        const Lr = 30 + 0.4 * L;
-        const Mx = 729 + Lr * sn, My = 156 - Lr * cs;
-        ln(729, 156, Mx - 16 * sn, My + 16 * cs);
-        K.arc(Mx, My, 16, 0, 360, 'INK', 3.6, 0.92);
-        const sx0 = Mx + 16 * cs, sy0 = My + 16 * sn;
-        const ex0 = sx0 + 36 * cs, ey0 = sy0 + 36 * sn;
-        ln(sx0, sy0, ex0, ey0);
-        head(ex0, ey0, th);
-      } else if (grp === 4) {
-        const ax = 729 + L * sn, ay = 156 - L * cs;
-        ln(729, 156, ax, ay);
-        const dx = ax - 26 * cs, dy = ay - 26 * sn;
-        ln(ax, ay, dx, dy);
-        const fx = dx - 16 * sn, fy = dy + 16 * cs;
-        ln(dx, dy, fx, fy);
-        head(fx, fy, th + Math.PI / 2);
-      } else if (grp === 5 || grp === 6) {
-        const delta = NAVI_TURN[ic] || (grp === 5 ? -Math.PI / 2 : Math.PI / 2);
-        const h = th + delta, hs = Math.sin(h), hc = Math.cos(h);
-        const ax = 729 + L * sn, ay = 156 - L * cs;
-        ln(729, 156, ax, ay);
-        const dx = ax + 40 * hs, dy = ay - 40 * hc;
-        ln(ax, ay, dx, dy);
-        head(dx, dy, h - Math.PI / 2);
-        if (ic !== 20 && ic !== 21) {
-          const rdx = 70 * hs, rdy = 70 * hc;
-          ln(ax - rdx, ay + rdy, ax + rdx, ay - rdy, 'INK', 1.3, 0.35);
-        }
-      } else if (ic === 8) {
-        const ax = 729 + L * sn, ay = 156 - L * cs;
-        ln(729, 156, ax, ay);
-        K.circle(ax, ay, 6.5, 'INK', 0.92);
-        K.circle(ax, ay, 3.4, 'BG', 1);
-      } else {
-        const ax = 729 + 56 * sn, ay = 156 - 56 * cs;
-        ln(729, 156, ax, ay);
-        head(ax, ay, th - Math.PI / 2);
-      }
-      K.circle(729, 156, 13, 'INK', 0.9);
-      K.circle(729, 156, 10.8, 'BG', 1);
-      K.poly([[729, 146.5], [736.5, 162.5], [729, 159.5], [721.5, 162.5]], 0, 0, 'INK', { alpha: 0.95 });
-      K.unclipRect();
-      K.rect(636, 240, 186, 1, 'LINE', 0.65);
-      K.dyn(DYN.NAVI_ACTION, 729, 256, 20, 'ACC', 1, { maxW: 178, heavy: true });
-      K.dyn(DYN.NAVI_STEP_DIST, 729, 284, 32, 'INK', 1, { maxW: 178, heavy: true });
-      K.dyn(DYN.NAVI_ROAD, 729, 310, 15, 'DIM', 1, { maxW: 178 });
-      K.rect(636, 326, 186, 1, 'LINE', 0.65);
-      K.dyn(DYN.NAVI_REM_DIST, 729, 342, 14, 'INK', 1, { maxW: 178 });
-      K.dyn(DYN.NAVI_REM_TIME, 729, 364, 13, 'DIM', 1, { maxW: 178 });
+      K.rrect(624, 88, 210, 224, 12, 'BG', 0.94);
+      K.stroke(624, 88, 210, 224, 'ACC', 1.5, 0.7, 12);
+      K.naviIcon(729, 128, 52, 'ACC');
+      K.dyn(DYN.NAVI_ACTION, 729, 174, 20, 'ACC', 1, { maxW: 178, heavy: true });
+      K.dyn(DYN.NAVI_STEP_DIST, 729, 204, 30, 'INK', 1, { maxW: 178, heavy: true });
+      K.dyn(DYN.NAVI_ROAD, 729, 232, 15, 'DIM', 1, { maxW: 178 });
+      K.rect(640, 250, 178, 1, 'LINE', 0.65);
+      K.dyn(DYN.NAVI_REM_DIST, 729, 266, 14, 'INK', 1, { maxW: 178 });
+      K.dyn(DYN.NAVI_REM_TIME, 729, 288, 13, 'DIM', 1, { maxW: 178 });
     }
     K.xreset();
     const tpWarning = R.IND_TP_ERR >= 0.5;
